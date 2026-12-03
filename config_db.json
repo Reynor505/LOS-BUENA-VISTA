@@ -1,7 +1,7 @@
 {
   "host": "localhost",
-  "puerto": 3306,
+  "puerto": 3307,
   "usuario": "root",
-  "contra": "qerurinore31M",
+  "contra": "112367",
   "base_de_datos": "aldeas_sos"
 }

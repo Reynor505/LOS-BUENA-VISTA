@@ -13,6 +13,7 @@ import Cuidadoras
 import Hogares
 import Resumen_Hogares
 import Resumen_Participantes
+import Matematicas
 import Tabla
 
 
@@ -316,7 +317,7 @@ def abrir_panel():
 
     tk.Frame(panel_izquierdo, bg="#334155", height=1).pack(fill="x", padx=20, pady=(0, 10))
 
-    Nombres=["Panel inicial","Participantes","Cuidadoras","Hogares","Resumen - Hogares","Resumen-Participantes"]
+    Nombres=["Panel inicial","Participantes","Cuidadoras","Hogares","Resumen - Hogares","Resumen-Participantes","Matemáticas"]
     botones=[]
     actual = {"nombre": "Panel inicial"}
 
@@ -341,6 +342,8 @@ def abrir_panel():
                 Resumen_Hogares.mostrar(panel_derecho)
             case "Resumen-Participantes":
                 Resumen_Participantes.mostrar(panel_derecho)
+            case "Matemáticas":
+                Matematicas.mostrar(panel_derecho, al_volver=lambda: seleccionar("Panel inicial"))
 
     for nombre in Nombres:
         boton=tk.Button(panel_izquierdo,
