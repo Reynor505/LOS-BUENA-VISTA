@@ -2,7 +2,7 @@ import csv
 import math
 from datetime import date, datetime
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import messagebox, filedialog
 from PIL import Image, ImageTk
 import pymysql
 import Conexion
@@ -13,6 +13,7 @@ import Cuidadoras
 import Hogares
 import Resumen_Hogares
 import Resumen_Participantes
+import Tabla
 
 
 COLOR_MENU = "#1F2B3A"
@@ -92,7 +93,7 @@ def _dibujar_barras_canvas(canvas, titulo, etiquetas, valores, colores):
 
     canvas.create_text(ancho / 2, 15, text=titulo, font=(Componentes.FUENTE, 10, "bold"), fill=COLOR_MENU)
 
-    # Lineas guia (0% - 100%)
+ 
     for paso in range(0, 101, 25):
         y = pad_sup + area_h - (paso / 100.0) * area_h
         canvas.create_line(pad_izq, y, ancho - pad_der, y, fill="#E2E8F0", dash=(3, 3))
@@ -123,27 +124,6 @@ def _dibujar_barras_canvas(canvas, titulo, etiquetas, valores, colores):
                            font=(Componentes.FUENTE, 8, "bold"), fill="#1E293B")
         canvas.create_text(cx, y1 + 19, text=etiquetas[i], justify="center",
                            font=(Componentes.FUENTE, 8, "bold"), fill="#334155")
-
-
-def _crear_tabla_panel(padre, columnas, anchos):
-    estilo = ttk.Style()
-    estilo.configure("Panel.Treeview", font=(Componentes.FUENTE, 9), rowheight=26)
-    estilo.configure("Panel.Treeview.Heading", font=(Componentes.FUENTE, 9, "bold"))
-
-    marco = tk.Frame(padre, bg="White")
-    marco.pack(fill="both", expand=True, padx=10, pady=(4, 10))
-
-    tree = ttk.Treeview(marco, columns=columnas, show="headings", style="Panel.Treeview")
-    barra = tk.Scrollbar(marco, orient="vertical", command=tree.yview)
-    tree.configure(yscrollcommand=barra.set)
-
-    for col, ancho in zip(columnas, anchos):
-        tree.heading(col, text=col)
-        tree.column(col, width=ancho, anchor="center" if ancho < 120 else "w")
-
-    tree.pack(side="left", fill="both", expand=True)
-    barra.pack(side="right", fill="y")
-    return tree
 
 
 def exportar_accesos_csv(padre=None):
@@ -232,7 +212,7 @@ def mostrar_resumen(contenedor):
     panel_inferior.grid_columnconfigure(1, weight=1, uniform="panel_inf")
     panel_inferior.grid_rowconfigure(0, weight=1)
 
-    # Lado izquierdo abajo: Gráfico en Canvas (barras con matrices M1 y C)
+    
     marco_graficos = tk.Frame(panel_inferior, bg="#F8FAFC", highlightbackground="#CBD5E1", highlightthickness=1)
     marco_graficos.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
 
@@ -246,99 +226,64 @@ def mostrar_resumen(contenedor):
     canvas_m1_c.bind("<Configure>", lambda e: _dibujar_barras_canvas(
         canvas_m1_c, "M₁ (Rango Edad) y C (Cupos %)", etiquetas_1, valores_1, colores_1))
 
-    # Lado derecho abajo: Tabla de capacidad por hogar O Registro de accesos si es Administrador
+
     marco_derecho = tk.Frame(panel_inferior, bg="White", highlightbackground="#CBD5E1", highlightthickness=1)
     marco_derecho.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
 
     es_admin = (Login2_0.rol_actual or "").strip().lower() == "administrador"
 
     if es_admin:
-        tk.Label(marco_derecho, text="REPORTE DE ACCESO DE USUARIOS", font=("Segoe UI", 11, "bold"),
+        tk.Label(marco_derecho, text="REGISTRO DE ACCESO DE USUARIOS", font=("Segoe UI", 11, "bold"),
                  bg=COLOR_MENU, fg="White", pady=9).pack(fill="x")
 
-        cuerpo_export = tk.Frame(marco_derecho, bg="White")
-        cuerpo_export.pack(fill="both", expand=True, padx=24, pady=24)
-
-        centro_export = tk.Frame(cuerpo_export, bg="White")
-        centro_export.place(relx=0.5, rely=0.5, anchor="center")
-
-        try:
-            resumen_acc = Conexion.consultar(
-                "SELECT COUNT(*), "
-                "SUM(CASE WHEN resultado = 'exitoso' THEN 1 ELSE 0 END), "
-                "SUM(CASE WHEN resultado = 'fallido' THEN 1 ELSE 0 END), "
-                "SUM(CASE WHEN resultado = 'bloqueado' THEN 1 ELSE 0 END) "
-                "FROM registro_acceso"
-            )[0]
-            total_acc = int(resumen_acc[0] or 0)
-            exitosos = int(resumen_acc[1] or 0)
-            fallidos = int(resumen_acc[2] or 0)
-            bloqueados = int(resumen_acc[3] or 0)
-            detalle_txt = (
-                f"Registros disponibles: {total_acc}\n"
-                f"Exitosos: {exitosos}   |   Fallidos: {fallidos}   |   Bloqueados: {bloqueados}"
-            )
-        except pymysql.MySQLError:
-            detalle_txt = "No se pudo consultar el resumen de accesos."
-
-        tk.Label(
-            centro_export,
-            text="Exportar historial de ingresos al sistema",
-            font=(Componentes.FUENTE, 13, "bold"),
-            bg="White",
-            fg=COLOR_MENU,
-        ).pack(pady=(0, 8))
-
-        tk.Label(
-            centro_export,
-            text="Descarga un reporte en formato CSV con todos los registros\nde ingreso de usuarios.",
-            font=(Componentes.FUENTE, 10),
-            bg="White",
-            fg="#475569",
-            justify="center",
-        ).pack(pady=(0, 14))
-
-        tk.Label(
-            centro_export,
-            text=detalle_txt,
-            font=(Componentes.FUENTE, 9, "bold"),
-            bg=COLOR_TARJETA,
-            fg="#334155",
-            padx=16,
-            pady=10,
-            justify="center",
-        ).pack(pady=(0, 18))
-
+        pie_export = tk.Frame(marco_derecho, bg=Componentes.COLOR_SECCION)
+        pie_export.pack(fill="x", side="bottom")
         btn_exportar = tk.Button(
-            centro_export,
+            pie_export,
             text="EXPORTAR REPORTE CSV",
-            font=(Componentes.FUENTE, 11, "bold"),
+            font=(Componentes.FUENTE, 9, "bold"),
             bg=Componentes.COLOR_BOTON,
             fg="White",
             activebackground=Componentes.COLOR_BOTON_HOVER,
             activeforeground="White",
             relief="flat",
             cursor="hand2",
-            padx=24,
-            pady=12,
+            padx=14,
+            pady=5,
             command=lambda: exportar_accesos_csv(contenedor),
         )
-        btn_exportar.pack()
+        btn_exportar.pack(side="right", padx=10, pady=5)
         btn_exportar.bind("<Enter>", lambda e: btn_exportar.config(bg=Componentes.COLOR_BOTON_HOVER))
         btn_exportar.bind("<Leave>", lambda e: btn_exportar.config(bg=Componentes.COLOR_BOTON))
+
+        anchos_acc = [150, 125, 90]
+        tabla_acc = Tabla.crear_tabla(marco_derecho, ["USUARIO", "FECHA Y HORA", "RESULTADO"], anchos_acc)
+        try:
+            accesos = Conexion.consultar(
+                "SELECT CONCAT(u.nombre, ' ', u.apellido, ' (', u.nombre_usuario, ')'), "
+                "r.fecha_hora, r.resultado "
+                "FROM registro_acceso r "
+                "JOIN usuario u ON u.id_usuario = r.id_usuario "
+                "ORDER BY r.fecha_hora DESC, r.id_registro DESC LIMIT 50")
+            for usr, fhora, res in accesos:
+                fecha_txt = fhora.strftime("%Y-%m-%d %H:%M") if hasattr(fhora, "strftime") else str(fhora)
+                Tabla.agregar_fila(tabla_acc, [usr, fecha_txt, res.upper()], anchos_acc, lineas=2)
+        except pymysql.MySQLError as error:
+            tk.Label(marco_derecho, text=f"Error al cargar accesos:\n{error}",
+                     bg="White", fg="#B91C1C").pack(pady=10)
     else:
         tk.Label(marco_derecho, text="CAPACIDAD Y OCUPACIÓN POR HOGAR", font=("Segoe UI", 11, "bold"),
                  bg=COLOR_MENU, fg="White", pady=9).pack(fill="x")
-        tree_hog = _crear_tabla_panel(marco_derecho, ("HOGAR", "CAPACIDAD", "OCUPADO", "DISPONIBLE"),
-                                      [155, 78, 72, 80])
-        for num, nom, cap, ocu, disp in estadisticas["hogares"]:
-            tree_hog.insert("", "end", values=(f"{num} - {nom}", cap, ocu, disp))
-
         resumen_txt = (f"Total (1·C): Capacidad {estadisticas['cap_total']}   |   "
                        f"Ocupado {estadisticas['ocu_total']}   |   "
                        f"Disponible {estadisticas['disp_total']}")
         tk.Label(marco_derecho, text=resumen_txt, font=("Segoe UI", 9, "bold"),
                  bg=Componentes.COLOR_SECCION, fg=COLOR_MENU, pady=7).pack(fill="x", side="bottom")
+
+        anchos_hog = [145, 75, 70, 75]
+        tabla_hog = Tabla.crear_tabla(marco_derecho, ["HOGAR", "CAPACIDAD", "OCUPADO", "DISPONIBLE"], anchos_hog)
+        for num, nom, cap, ocu, disp in estadisticas["hogares"]:
+            Tabla.agregar_fila(tabla_hog, [f"{num} - {nom}", cap, ocu, disp], anchos_hog)
 
 
 def abrir_panel():
