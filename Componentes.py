@@ -168,6 +168,7 @@ def obtener_texto_entrada(entrada):
     if getattr(entrada, "_placeholder_activo", False):
         return ""
     return entrada.get().strip()
+ 
 
 
 def crear_barra_busqueda(padre, placeholder=""):
@@ -277,3 +278,20 @@ def conectar_direccion(combo_dep, combo_ciudad, combo_zona, combo_calle):
 
     reiniciar()
     return obtener, reiniciar
+
+
+def obtener_o_crear_puerta(cursor, numero_puerta, id_calle):
+    """Obtiene el id_puerta para la calle dada o crea un registro en numero_puerta."""
+    cursor.execute(
+        "SELECT id_puerta FROM numero_puerta WHERE numero = %s AND id_calle = %s LIMIT 1",
+        (numero_puerta, id_calle),
+    )
+    fila = cursor.fetchone()
+    if fila is not None:
+        return fila[0]
+    cursor.execute(
+        "INSERT INTO numero_puerta (numero, id_calle) VALUES (%s, %s)",
+        (numero_puerta, id_calle),
+    )
+    return cursor.lastrowid
+

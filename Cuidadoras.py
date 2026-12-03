@@ -26,6 +26,7 @@ def mostrar(contenedor):
     combo_ciudad = Componentes.crear_combo(marco2, "CIUDAD", 1, 0, [])
     combo_zona = Componentes.crear_combo(marco2, "ZONA", 1, 1, [])
     combo_calle = Componentes.crear_combo(marco2, "CALLE", 2, 0, [])
+    entrada_puerta = Componentes.crear_campo(marco2, "NUMERO DE PUERTA", 2, 1)
 
     obtener_direccion, reiniciar_direccion = Componentes.conectar_direccion(combo_dep, combo_ciudad,
                                                                             combo_zona, combo_calle)
@@ -41,6 +42,7 @@ def mostrar(contenedor):
         Componentes.reiniciar_fecha(entrada_nacimiento)
         entrada_telefono.delete(0, "end")
         reiniciar_direccion()
+        entrada_puerta.delete(0, "end")
         Componentes.reiniciar_fecha(entrada_ingreso_hogar)
         combo_hogar.set("")
 
@@ -50,9 +52,10 @@ def mostrar(contenedor):
         ci = entrada_ci.get().strip()
         telefono = entrada_telefono.get().strip()
         direccion = obtener_direccion()
+        puerta = entrada_puerta.get().strip()
         posicion = combo_hogar.current()
 
-        if nombres == "" or apellidos == "" or ci == "" or telefono == "" or direccion is None or posicion == -1:
+        if nombres == "" or apellidos == "" or ci == "" or telefono == "" or direccion is None or puerta == "" or posicion == -1:
             messagebox.showwarning("Datos incompletos", "Completa todos los campos antes de registrar.")
             return
 
@@ -64,6 +67,9 @@ def mostrar(contenedor):
             return
         if len(telefono) > 20:
             messagebox.showwarning("Datos incorrectos", "El teléfono puede tener máximo 20 caracteres.")
+            return
+        if len(puerta) > 4:
+            messagebox.showwarning("Datos incorrectos", "El número de puerta puede tener máximo 4 caracteres.")
             return
 
         for letra in telefono:
@@ -101,11 +107,12 @@ def mostrar(contenedor):
                                        f"Ese hogar ya tiene {cantidad} de {Componentes.MAX_CUIDADORAS} cuidadoras.")
                 return
 
+            id_puerta = Componentes.obtener_o_crear_puerta(cursor, puerta, id_calle)
             cursor.execute("INSERT INTO cuidadora (id_hogar, nombres, apellidos, ci, telefono, fecha_nacimiento, "
-                           "fecha_ingreso, id_departamento, id_ciudad, id_zona, id_calle) "
-                           "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                           "fecha_ingreso, id_departamento, id_ciudad, id_zona, id_calle, id_puerta) "
+                           "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                            (id_hogar, nombres, apellidos, ci, telefono, fecha_nacimiento, fecha_ingreso,
-                            id_departamento, id_ciudad, id_zona, id_calle))
+                            id_departamento, id_ciudad, id_zona, id_calle, id_puerta))
             conex.commit()
             messagebox.showinfo("Registro exitoso", f"Cuidadora {nombres} {apellidos} registrada.")
             limpiar()

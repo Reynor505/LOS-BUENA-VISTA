@@ -1,7 +1,8 @@
+import csv
 import math
-from datetime import date
+from datetime import date, datetime
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import pymysql
 import Conexion
@@ -124,7 +125,7 @@ def _dibujar_barras_canvas(canvas, titulo, etiquetas, valores, colores):
                            font=(Componentes.FUENTE, 8, "bold"), fill="#334155")
 
 
-def _crear_tabla_panel(padre, columnas, anchos, tags_colores=False):
+def _crear_tabla_panel(padre, columnas, anchos):
     estilo = ttk.Style()
     estilo.configure("Panel.Treeview", font=(Componentes.FUENTE, 9), rowheight=26)
     estilo.configure("Panel.Treeview.Heading", font=(Componentes.FUENTE, 9, "bold"))
@@ -140,14 +141,53 @@ def _crear_tabla_panel(padre, columnas, anchos, tags_colores=False):
         tree.heading(col, text=col)
         tree.column(col, width=ancho, anchor="center" if ancho < 120 else "w")
 
-    if tags_colores:
-        tree.tag_configure("exitoso", foreground="#15803D")
-        tree.tag_configure("fallido", foreground="#B91C1C")
-        tree.tag_configure("bloqueado", foreground="#B45309")
-
     tree.pack(side="left", fill="both", expand=True)
     barra.pack(side="right", fill="y")
     return tree
+
+
+def exportar_accesos_csv(padre=None):
+    """Consulta los registros de acceso y los exporta a un archivo CSV."""
+    try:
+        accesos = Conexion.consultar(
+            "SELECT r.id_registro, CONCAT(u.nombre, ' ', u.apellido), u.nombre_usuario, "
+            "rol.nombre, r.fecha_hora, UPPER(r.resultado) "
+            "FROM registro_acceso r "
+            "JOIN usuario u ON u.id_usuario = r.id_usuario "
+            "JOIN rol ON rol.id_rol = u.id_rol "
+            "ORDER BY r.fecha_hora DESC, r.id_registro DESC"
+        )
+    except pymysql.MySQLError as error:
+        messagebox.showerror("Base de datos", f"No se pudieron obtener los registros de acceso:\n{error}", parent=padre)
+        return
+
+    if not accesos:
+        messagebox.showinfo("Sin registros", "No existen registros de acceso para exportar.", parent=padre)
+        return
+
+    nombre_defecto = f"reporte_accesos_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    ruta = filedialog.asksaveasfilename(
+        parent=padre,
+        title="Guardar reporte de accesos",
+        initialfile=nombre_defecto,
+        defaultextension=".csv",
+        filetypes=[("Archivo CSV", "*.csv"), ("Todos los archivos", "*.*")],
+    )
+    if not ruta:
+        return
+
+    try:
+        with open(ruta, "w", encoding="utf-8-sig", newline="") as archivo:
+            escritor = csv.writer(archivo)
+            escritor.writerow(["ID REGISTRO", "NOMBRE COMPLETO", "USUARIO", "ROL", "FECHA Y HORA", "RESULTADO"])
+            for id_reg, nombre_comp, usuario, rol, fhora, resultado in accesos:
+                fecha_txt = fhora.strftime("%Y-%m-%d %H:%M:%S") if hasattr(fhora, "strftime") else str(fhora)
+                escritor.writerow([id_reg, nombre_comp, usuario, rol, fecha_txt, resultado])
+    except OSError as error:
+        messagebox.showerror("Error al exportar", f"No se pudo guardar el archivo CSV:\n{error}", parent=padre)
+        return
+
+    messagebox.showinfo("Exportación exitosa", f"Se exportaron {len(accesos)} registros en:\n{ruta}", parent=padre)
 
 
 def mostrar_resumen(contenedor):
@@ -213,22 +253,79 @@ def mostrar_resumen(contenedor):
     es_admin = (Login2_0.rol_actual or "").strip().lower() == "administrador"
 
     if es_admin:
-        tk.Label(marco_derecho, text="REGISTRO DE ACCESO DE USUARIOS", font=("Segoe UI", 11, "bold"),
+        tk.Label(marco_derecho, text="REPORTE DE ACCESO DE USUARIOS", font=("Segoe UI", 11, "bold"),
                  bg=COLOR_MENU, fg="White", pady=9).pack(fill="x")
-        tree_acc = _crear_tabla_panel(marco_derecho, ("USUARIO", "FECHA Y HORA", "RESULTADO"),
-                                      [135, 145, 90], tags_colores=True)
+
+        cuerpo_export = tk.Frame(marco_derecho, bg="White")
+        cuerpo_export.pack(fill="both", expand=True, padx=24, pady=24)
+
+        centro_export = tk.Frame(cuerpo_export, bg="White")
+        centro_export.place(relx=0.5, rely=0.5, anchor="center")
+
         try:
-            accesos = Conexion.consultar(
-                "SELECT CONCAT(u.nombre, ' ', u.apellido, ' (', u.nombre_usuario, ')'), "
-                "DATE_FORMAT(r.fecha_hora, '%Y-%m-%d %H:%i'), r.resultado "
-                "FROM registro_acceso r "
-                "JOIN usuario u ON u.id_usuario = r.id_usuario "
-                "ORDER BY r.fecha_hora DESC, r.id_registro DESC LIMIT 50")
-            for usr, fhora, res in accesos:
-                tree_acc.insert("", "end", values=(usr, fhora, res.upper()), tags=(res.lower(),))
-        except pymysql.MySQLError as error:
-            tk.Label(marco_derecho, text=f"Error al cargar accesos:\n{error}",
-                     bg="White", fg="#B91C1C").pack(pady=10)
+            resumen_acc = Conexion.consultar(
+                "SELECT COUNT(*), "
+                "SUM(CASE WHEN resultado = 'exitoso' THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN resultado = 'fallido' THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN resultado = 'bloqueado' THEN 1 ELSE 0 END) "
+                "FROM registro_acceso"
+            )[0]
+            total_acc = int(resumen_acc[0] or 0)
+            exitosos = int(resumen_acc[1] or 0)
+            fallidos = int(resumen_acc[2] or 0)
+            bloqueados = int(resumen_acc[3] or 0)
+            detalle_txt = (
+                f"Registros disponibles: {total_acc}\n"
+                f"Exitosos: {exitosos}   |   Fallidos: {fallidos}   |   Bloqueados: {bloqueados}"
+            )
+        except pymysql.MySQLError:
+            detalle_txt = "No se pudo consultar el resumen de accesos."
+
+        tk.Label(
+            centro_export,
+            text="Exportar historial de ingresos al sistema",
+            font=(Componentes.FUENTE, 13, "bold"),
+            bg="White",
+            fg=COLOR_MENU,
+        ).pack(pady=(0, 8))
+
+        tk.Label(
+            centro_export,
+            text="Descarga un reporte en formato CSV con todos los registros\nde ingreso de usuarios.",
+            font=(Componentes.FUENTE, 10),
+            bg="White",
+            fg="#475569",
+            justify="center",
+        ).pack(pady=(0, 14))
+
+        tk.Label(
+            centro_export,
+            text=detalle_txt,
+            font=(Componentes.FUENTE, 9, "bold"),
+            bg=COLOR_TARJETA,
+            fg="#334155",
+            padx=16,
+            pady=10,
+            justify="center",
+        ).pack(pady=(0, 18))
+
+        btn_exportar = tk.Button(
+            centro_export,
+            text="EXPORTAR REPORTE CSV",
+            font=(Componentes.FUENTE, 11, "bold"),
+            bg=Componentes.COLOR_BOTON,
+            fg="White",
+            activebackground=Componentes.COLOR_BOTON_HOVER,
+            activeforeground="White",
+            relief="flat",
+            cursor="hand2",
+            padx=24,
+            pady=12,
+            command=lambda: exportar_accesos_csv(contenedor),
+        )
+        btn_exportar.pack()
+        btn_exportar.bind("<Enter>", lambda e: btn_exportar.config(bg=Componentes.COLOR_BOTON_HOVER))
+        btn_exportar.bind("<Leave>", lambda e: btn_exportar.config(bg=Componentes.COLOR_BOTON))
     else:
         tk.Label(marco_derecho, text="CAPACIDAD Y OCUPACIÓN POR HOGAR", font=("Segoe UI", 11, "bold"),
                  bg=COLOR_MENU, fg="White", pady=9).pack(fill="x")
