@@ -169,9 +169,8 @@ Los scripts están en la carpeta `base_de_datos/`:
 
 | Orden | Archivo | Qué hace |
 | --- | --- | --- |
-| 1.º | `base_datos_ordenada.sql` | Crea la base y las tablas principales (roles, usuarios, hogares, participantes, etc.). |
-| 2.º | `normalizacion_direccion.sql` | Crea las tablas de dirección: `departamentos`, `ciudad`, `zona`, `calles` y `numero_puerta`. |
-| 3.º | `DATOS_POR_DEFECTO.sql` | Carga roles, permisos, usuarios y datos de ejemplo. |
+| 1.º | `ddbb_Creacion_base_datos_.sql` | Crea la base y las tablas principales (roles, usuarios, hogares, participantes, etc.). |
+| 2.º | `ddbb_Insericion_de_datos.sql` | Carga roles, permisos, usuarios y datos de ejemplo. |
 
 > Primero se deben crear las tablas y la dirección; los datos por defecto no funcionan sin ellas.
 >
