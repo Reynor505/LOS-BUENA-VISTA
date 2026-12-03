@@ -93,13 +93,19 @@ def reiniciar_fecha(entrada):
     entrada.config(fg="gray")
 
 
+def establecer_fecha_hoy(entrada):
+    entrada.delete(0, "end")
+    entrada.insert(0, datetime.now().strftime("%Y-%m-%d"))
+    entrada.config(fg="black")
+
+
 def validar_fecha(texto):
     try:
         return datetime.strptime(texto.strip(), "%Y-%m-%d").date()
     except ValueError:
         return None
 
-def crear_boton_registrar(padre, comando_registrar, fijo_abajo=False):
+def crear_boton_registrar(padre, comando_registrar, fijo_abajo=False, comando_limpiar=None):
     marco = tk.Frame(padre, bg=COLOR_FONDO)
     if fijo_abajo:
         marco.pack(side="bottom", fill="x", padx=20, pady=12)
@@ -111,6 +117,11 @@ def crear_boton_registrar(padre, comando_registrar, fijo_abajo=False):
     boton.pack(side="right")
     boton.bind("<Enter>", lambda e: boton.config(bg=COLOR_BOTON_HOVER))
     boton.bind("<Leave>", lambda e: boton.config(bg=COLOR_BOTON))
+    if comando_limpiar is not None:
+        btn_limpiar = tk.Button(marco, text="LIMPIAR", font=(FUENTE, 11, "bold"), bg="#E2E8F0", fg=COLOR_MENU,
+                                activebackground="#CBD5E1", activeforeground=COLOR_MENU, relief="flat",
+                                cursor="hand2", padx=18, pady=10, command=comando_limpiar)
+        btn_limpiar.pack(side="right", padx=(0, 10))
     return boton
 
 

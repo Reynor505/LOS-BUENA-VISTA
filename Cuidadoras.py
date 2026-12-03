@@ -11,7 +11,7 @@ def mostrar(contenedor):
 
     ids_hogares, nombres_hogares = Componentes.cargar_hogares()
 
-    Componentes.crear_boton_registrar(contenedor, lambda: registrar(), fijo_abajo=True)
+    Componentes.crear_boton_registrar(contenedor, lambda: registrar(), fijo_abajo=True, comando_limpiar=lambda: limpiar())
     cuerpo = Componentes.crear_contenedor_desplazable(contenedor)
 
     marco1 = Componentes.crear_marco(cuerpo)
@@ -33,6 +33,7 @@ def mostrar(contenedor):
 
     marco3 = Componentes.crear_seccion(cuerpo, "ASIGNACION DE HOGAR")
     entrada_ingreso_hogar = Componentes.crear_campo_fecha(marco3, "FECHA DE INGRESO AL HOGAR", 0, 0)
+    Componentes.establecer_fecha_hoy(entrada_ingreso_hogar)
     combo_hogar = Componentes.crear_combo(marco3, "HOGAR ASIGNADO", 0, 1, nombres_hogares)
 
     def limpiar():
@@ -43,7 +44,7 @@ def mostrar(contenedor):
         entrada_telefono.delete(0, "end")
         reiniciar_direccion()
         entrada_puerta.delete(0, "end")
-        Componentes.reiniciar_fecha(entrada_ingreso_hogar)
+        Componentes.establecer_fecha_hoy(entrada_ingreso_hogar)
         combo_hogar.set("")
 
     def registrar():

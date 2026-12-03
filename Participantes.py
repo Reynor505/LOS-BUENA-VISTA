@@ -12,7 +12,7 @@ def mostrar(contenedor):
 
     ids_hogares, nombres_hogares = Componentes.cargar_hogares()
 
-    Componentes.crear_boton_registrar(contenedor, lambda: registrar(), fijo_abajo=True)
+    Componentes.crear_boton_registrar(contenedor, lambda: registrar(), fijo_abajo=True, comando_limpiar=lambda: limpiar())
     cuerpo = Componentes.crear_contenedor_desplazable(contenedor)
 
     marco1 = Componentes.crear_marco(cuerpo)
@@ -25,6 +25,8 @@ def mostrar(contenedor):
     marco2 = Componentes.crear_seccion(cuerpo, "ASIGNACION DE HOGAR")
     entrada_ingreso_sistema = Componentes.crear_campo_fecha(marco2, "FECHA DE INGRESO-SISTEMA", 0, 0)
     entrada_ingreso_hogar = Componentes.crear_campo_fecha(marco2, "FECHA DE INGRESO AL HOGAR", 0, 1)
+    Componentes.establecer_fecha_hoy(entrada_ingreso_sistema)
+    Componentes.establecer_fecha_hoy(entrada_ingreso_hogar)
     combo_hogar = Componentes.crear_combo(marco2, "HOGAR ASIGNADO", 1, 0, nombres_hogares)
 
     marco3 = Componentes.crear_seccion(cuerpo, "SITUACION PREVIA")
@@ -39,8 +41,8 @@ def mostrar(contenedor):
         entrada_apellidos.delete(0, "end")
         entrada_ci.delete(0, "end")
         Componentes.reiniciar_fecha(entrada_nacimiento)
-        Componentes.reiniciar_fecha(entrada_ingreso_sistema)
-        Componentes.reiniciar_fecha(entrada_ingreso_hogar)
+        Componentes.establecer_fecha_hoy(entrada_ingreso_sistema)
+        Componentes.establecer_fecha_hoy(entrada_ingreso_hogar)
         combo_sexo.set("")
         combo_hogar.set("")
         texto_situacion.delete("1.0", "end")

@@ -78,6 +78,7 @@ def abrir_config_db(padre):
     modal.resizable(False, False)
     modal.transient(padre)
     modal.grab_set()
+    modal.bind("<Escape>", lambda e: modal.destroy())
 
     modal.update_idletasks()
     x = max(0, padre.winfo_rootx() + (padre.winfo_width() - 440) // 2)

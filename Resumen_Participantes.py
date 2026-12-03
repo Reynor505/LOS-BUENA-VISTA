@@ -77,6 +77,7 @@ def abrir_ventana_historial(padre, id_participante):
     Componentes.centrar_ventana(modal, 920, 680)
     modal.transient(padre.winfo_toplevel())
     modal.grab_set()
+    modal.bind("<Escape>", lambda e: modal.destroy())
 
     encabezado = tk.Frame(modal, bg=Componentes.COLOR_MENU)
     encabezado.pack(fill="x")
@@ -282,6 +283,7 @@ def mostrar(contenedor):
         filtro_hog = ids_hogar_filtro[combo_hogar.current()] if combo_hogar.current() >= 0 else None
         filtro_est = combo_estado.get()
 
+        mostrados = 0
         for reg in registros:
             if buscado and buscado not in reg["busqueda"]:
                 continue
@@ -292,6 +294,8 @@ def mostrar(contenedor):
             if filtro_est != "Todos" and reg["estado"] != filtro_est:
                 continue
             Tabla.agregar_fila(filas_tabla, reg["valores"], ANCHOS, dato=reg["id"])
+            mostrados += 1
+        lbl_conteo.config(text=f"Mostrando {mostrados} de {len(registros)} (doble clic para historial)")
 
     def limpiar_filtros():
         Componentes.agregar_placeholder(entrada_buscar, "Buscar por nombre o CI...")
@@ -303,7 +307,17 @@ def mostrar(contenedor):
                             bg=Componentes.COLOR_MENU, fg="White", activebackground="#2B3B4E",
                             activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
                             command=limpiar_filtros)
-    btn_limpiar.pack(side="right", padx=12, pady=8)
+    btn_limpiar.pack(side="right", padx=(6, 12), pady=8)
+
+    btn_actualizar = tk.Button(barra_filtros, text="ACTUALIZAR", font=(Componentes.FUENTE, 9, "bold"),
+                               bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
+                               activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
+                               command=lambda: mostrar(contenedor))
+    btn_actualizar.pack(side="right", padx=(6, 0), pady=8)
+
+    lbl_conteo = tk.Label(barra_filtros, text="", font=(Componentes.FUENTE, 9, "bold"),
+                          bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU)
+    lbl_conteo.pack(side="left", padx=12)
 
     filas_tabla = Tabla.crear_tabla(contenedor, ENCABEZADOS, ANCHOS,
                                     seleccionable=True, al_doble_clic=ver_seleccionado)

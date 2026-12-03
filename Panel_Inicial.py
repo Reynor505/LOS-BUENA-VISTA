@@ -14,6 +14,8 @@ import Hogares
 import Resumen_Hogares
 import Resumen_Participantes
 import Matematicas
+import Parte_Contable
+import Reportes
 import Tabla
 
 
@@ -171,10 +173,77 @@ def exportar_accesos_csv(padre=None):
     messagebox.showinfo("Exportación exitosa", f"Se exportaron {len(accesos)} registros en:\n{ruta}", parent=padre)
 
 
-def mostrar_resumen(contenedor):
+def mostrar_resumen(contenedor, al_navegar=None):
     Componentes.limpiar_contenedor(contenedor)
 
-    Componentes.crear_titulo(contenedor, "PANEL INICIAL")
+    encabezado = tk.Frame(contenedor, bg="White")
+    encabezado.pack(fill="x", padx=20, pady=(16, 8))
+
+    tk.Label(encabezado, text="PANEL INICIAL", font=(Componentes.FUENTE, 20, "bold"),
+             bg="White", fg=COLOR_MENU).pack(side="left")
+
+    marco_acciones = tk.Frame(encabezado, bg="White")
+    marco_acciones.pack(side="right")
+
+    def abrir_matematicas():
+        if al_navegar is not None:
+            al_navegar("Apartado Matemático")
+        else:
+            Matematicas.mostrar(contenedor, al_volver=lambda: mostrar_resumen(contenedor, al_navegar))
+
+    btn_actualizar = tk.Button(
+        marco_acciones,
+        text="ACTUALIZAR",
+        font=(Componentes.FUENTE, 9, "bold"),
+        bg=COLOR_MENU,
+        fg="White",
+        activebackground=COLOR_MENU_HOVER,
+        activeforeground="White",
+        relief="flat",
+        cursor="hand2",
+        padx=14,
+        pady=7,
+        command=lambda: mostrar_resumen(contenedor, al_navegar),
+    )
+    btn_actualizar.pack(side="left", padx=(0, 8))
+    btn_actualizar.bind("<Enter>", lambda e: btn_actualizar.config(bg=COLOR_MENU_HOVER))
+    btn_actualizar.bind("<Leave>", lambda e: btn_actualizar.config(bg=COLOR_MENU))
+
+    btn_matematicas = tk.Button(
+        marco_acciones,
+        text="VER ANÁLISIS MATEMÁTICO",
+        font=(Componentes.FUENTE, 9, "bold"),
+        bg="#0284C7",
+        fg="White",
+        activebackground="#0369A1",
+        activeforeground="White",
+        relief="flat",
+        cursor="hand2",
+        padx=14,
+        pady=7,
+        command=abrir_matematicas,
+    )
+    btn_matematicas.pack(side="left", padx=(0, 8))
+    btn_matematicas.bind("<Enter>", lambda e: btn_matematicas.config(bg="#0369A1"))
+    btn_matematicas.bind("<Leave>", lambda e: btn_matematicas.config(bg="#0284C7"))
+
+    btn_reportes = tk.Button(
+        marco_acciones,
+        text="REPORTES Y EXPORTAR",
+        font=(Componentes.FUENTE, 9, "bold"),
+        bg=Componentes.COLOR_BOTON,
+        fg="White",
+        activebackground=Componentes.COLOR_BOTON_HOVER,
+        activeforeground="White",
+        relief="flat",
+        cursor="hand2",
+        padx=14,
+        pady=7,
+        command=lambda: Reportes.abrir_centro_reportes(contenedor),
+    )
+    btn_reportes.pack(side="left")
+    btn_reportes.bind("<Enter>", lambda e: btn_reportes.config(bg=Componentes.COLOR_BOTON_HOVER))
+    btn_reportes.bind("<Leave>", lambda e: btn_reportes.config(bg=Componentes.COLOR_BOTON))
 
     marco_tarjetas = tk.Frame(contenedor, bg="White")
     marco_tarjetas.pack(fill="x", padx=12, pady=(4, 8))
@@ -182,6 +251,12 @@ def mostrar_resumen(contenedor):
         marco_tarjetas.grid_columnconfigure(i, weight=1, uniform="col")
 
     titulos = ["PARTICIPANTES\nACTIVOS", "HOGARES\nACTIVOS", "EGRESOS", "SEGUIMIENTOS"]
+    destinos_tarjeta = [
+        "Resumen-Participantes",
+        "Resumen - Hogares",
+        "Resumen-Participantes",
+        None,
+    ]
     consultas = [
         "SELECT COUNT(*) FROM participantes WHERE id_participante NOT IN (SELECT id_participante FROM egreso)",
         "SELECT COUNT(*) FROM hogar WHERE estado = 'activo'",
@@ -199,11 +274,20 @@ def mostrar_resumen(contenedor):
         tarjeta.pack_propagate(False)
         tarjeta.grid(row=0, column=i, padx=8, pady=4, sticky="nsew")
 
-        tk.Frame(tarjeta, bg=COLORES_ACENTO[i], height=5).pack(fill="x")
-        tk.Label(tarjeta, text=titulos[i], font=("Segoe UI", 11, "bold"),
-                 bg=COLOR_TARJETA, fg="#1E293B").pack(pady=(12, 0))
-        tk.Label(tarjeta, text=str(numero), font=("Segoe UI", 34, "bold"),
-                 bg=COLOR_TARJETA, fg=COLORES_ACENTO[i]).pack(expand=True)
+        barra_sup = tk.Frame(tarjeta, bg=COLORES_ACENTO[i], height=5)
+        barra_sup.pack(fill="x")
+        lbl_tit = tk.Label(tarjeta, text=titulos[i], font=("Segoe UI", 11, "bold"),
+                           bg=COLOR_TARJETA, fg="#1E293B")
+        lbl_tit.pack(pady=(12, 0))
+        lbl_num = tk.Label(tarjeta, text=str(numero), font=("Segoe UI", 34, "bold"),
+                           bg=COLOR_TARJETA, fg=COLORES_ACENTO[i])
+        lbl_num.pack(expand=True)
+
+        destino = destinos_tarjeta[i]
+        if al_navegar is not None and destino is not None:
+            for w in (tarjeta, barra_sup, lbl_tit, lbl_num):
+                w.config(cursor="hand2")
+                w.bind("<Button-1>", lambda e, d=destino: al_navegar(d))
 
     estadisticas = calcular_estadisticas()
 
@@ -317,7 +401,16 @@ def abrir_panel():
 
     tk.Frame(panel_izquierdo, bg="#334155", height=1).pack(fill="x", padx=20, pady=(0, 10))
 
-    Nombres=["Panel inicial","Participantes","Cuidadoras","Hogares","Resumen - Hogares","Resumen-Participantes","Matemáticas"]
+    Nombres=[
+        "Panel inicial",
+        "Participantes",
+        "Cuidadoras",
+        "Hogares",
+        "Resumen - Hogares",
+        "Resumen-Participantes",
+        "Apartado Matemático",
+        "Parte Contable",
+    ]
     botones=[]
     actual = {"nombre": "Panel inicial"}
 
@@ -331,7 +424,7 @@ def abrir_panel():
 
         match nombre:
             case "Panel inicial":
-                mostrar_resumen(panel_derecho)
+                mostrar_resumen(panel_derecho, al_navegar=seleccionar)
             case "Participantes":
                 Participantes.mostrar(panel_derecho)
             case "Cuidadoras":
@@ -342,16 +435,18 @@ def abrir_panel():
                 Resumen_Hogares.mostrar(panel_derecho)
             case "Resumen-Participantes":
                 Resumen_Participantes.mostrar(panel_derecho)
-            case "Matemáticas":
+            case "Apartado Matemático":
                 Matematicas.mostrar(panel_derecho, al_volver=lambda: seleccionar("Panel inicial"))
+            case "Parte Contable":
+                Parte_Contable.mostrar(panel_derecho)
 
     for nombre in Nombres:
         boton=tk.Button(panel_izquierdo,
                         text=nombre.upper(),
-                        font=("Segoe UI",12,"bold"),
+                        font=("Segoe UI",11,"bold"),
                         bg=COLOR_MENU,
                         fg="White",
-                        pady=12,
+                        pady=9,
                         relief="flat",activebackground=COLOR_SELECCION,
                         activeforeground=COLOR_MENU,anchor="w",padx=20,
                         cursor="hand2",
@@ -382,6 +477,7 @@ def abrir_panel():
     btn_cerrar.bind("<Enter>", lambda e: btn_cerrar.config(bg="#B91C1C"))
     btn_cerrar.bind("<Leave>", lambda e: btn_cerrar.config(bg="#991B1B"))
     
+    ventana.bind("<F5>", lambda e: seleccionar(actual["nombre"]))
     seleccionar("Panel inicial")
 
     ventana.mainloop()

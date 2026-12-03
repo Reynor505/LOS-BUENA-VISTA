@@ -3,10 +3,13 @@ from datetime import date
 import os
 import tempfile
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from unittest.mock import patch
 
 import Matematicas
+import Panel_Inicial
+import Parte_Contable
 import Reportes
 
 
@@ -173,6 +176,66 @@ class TestSistemaMatematicas(unittest.TestCase):
             with open(ruta_csv, "r", encoding="utf-8-sig", newline="") as f:
                 leido = list(csv.reader(f))
             self.assertEqual(leido, [["COL1", "COL2"], ["A", "1"], ["B", "2"]])
+
+    def test_parte_contable_muestra_proximamente(self):
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            Parte_Contable.mostrar(root)
+            root.update_idletasks()
+            widgets = _recolectar_widgets(root)
+            etiquetas = [w.cget("text") for w in widgets if isinstance(w, tk.Label)]
+            self.assertIn("PARTE CONTABLE", etiquetas)
+            self.assertIn("Próximamente", etiquetas)
+        finally:
+            root.destroy()
+
+    def test_panel_inicial_encabezado_y_botones(self):
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            with patch("Panel_Inicial.Conexion.consultar", return_value=((0,),)), \
+                 patch("Panel_Inicial.calcular_estadisticas", return_value={
+                     "m1": [], "c": [], "porc_rango": [0.0, 0.0, 0.0],
+                     "porc_ocupacion": 0.0, "porc_disponible": 0.0,
+                     "cap_total": 0, "ocu_total": 0, "disp_total": 0, "hogares": [],
+                 }):
+                Panel_Inicial.mostrar_resumen(root)
+                root.update_idletasks()
+            widgets = _recolectar_widgets(root)
+            botones = [w.cget("text") for w in widgets if isinstance(w, tk.Button)]
+            self.assertIn("ACTUALIZAR", botones)
+            self.assertIn("VER ANÁLISIS MATEMÁTICO", botones)
+            self.assertIn("REPORTES Y EXPORTAR", botones)
+        finally:
+            root.destroy()
+
+    def test_centro_reportes_modal_vista_previa(self):
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            filas_part = (
+                ("6789012", "Juan Apaza", "M", date(2012, 5, 14), date(2020, 3, 1), 2, "Hogar Alegría", None),
+                ("8901234", "Diego Ramos", "M", date(2005, 11, 23), date(2015, 1, 20), None, None, 1),
+            )
+            with patch("Reportes.Conexion.consultar", return_value=filas_part):
+                Reportes.abrir_centro_reportes(root)
+                root.update_idletasks()
+
+            modales = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
+            self.assertEqual(len(modales), 1)
+            widgets = _recolectar_widgets(modales[0])
+            botones = [w.cget("text") for w in widgets if isinstance(w, tk.Button)]
+            etiquetas = [w.cget("text") for w in widgets if isinstance(w, tk.Label)]
+            trees = [w for w in widgets if isinstance(w, ttk.Treeview)]
+
+            self.assertIn("CENTRO DE REPORTES Y EXPORTACIÓN", etiquetas)
+            self.assertIn("EXPORTAR CSV (EXCEL)", botones)
+            self.assertIn("Total participantes mostrados: 2", etiquetas)
+            self.assertEqual(len(trees), 1)
+            self.assertEqual(len(trees[0].get_children()), 2)
+        finally:
+            root.destroy()
 
 
 if __name__ == "__main__":

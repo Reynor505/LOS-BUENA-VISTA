@@ -103,6 +103,7 @@ def mostrar(contenedor):
         id_ciu = ids_ciudad[combo_ciudad.current()] if combo_ciudad.current() >= 0 else None
         id_zon = ids_zona[combo_zona.current()] if combo_zona.current() >= 0 else None
 
+        mostrados = 0
         for reg in registros:
             if buscado and buscado not in reg["nombre"]:
                 continue
@@ -113,6 +114,8 @@ def mostrar(contenedor):
             if id_zon is not None and reg["id_zona"] != id_zon:
                 continue
             Tabla.agregar_fila(filas_tabla, reg["valores"], ANCHOS, lineas=4)
+            mostrados += 1
+        lbl_conteo.config(text=f"Mostrando {mostrados} de {len(registros)}")
 
     def al_elegir_dep(evento=None):
         actualizar_ciudades(reiniciar_zona=True)
@@ -132,7 +135,17 @@ def mostrar(contenedor):
                             bg=Componentes.COLOR_MENU, fg="White", activebackground="#2B3B4E",
                             activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
                             command=limpiar_filtros)
-    btn_limpiar.pack(side="right", padx=12, pady=8)
+    btn_limpiar.pack(side="right", padx=(6, 12), pady=8)
+
+    btn_actualizar = tk.Button(barra_filtros, text="ACTUALIZAR", font=(Componentes.FUENTE, 9, "bold"),
+                               bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
+                               activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
+                               command=lambda: mostrar(contenedor))
+    btn_actualizar.pack(side="right", padx=(6, 0), pady=8)
+
+    lbl_conteo = tk.Label(barra_filtros, text="", font=(Componentes.FUENTE, 9, "bold"),
+                          bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU)
+    lbl_conteo.pack(side="left", padx=12)
 
     filas_tabla = Tabla.crear_tabla(contenedor, ENCABEZADOS, ANCHOS)
 

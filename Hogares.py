@@ -76,4 +76,4 @@ def mostrar(contenedor):
         finally:
             conex.close()
 
-    Componentes.crear_boton_registrar(contenedor, registrar)
+    Componentes.crear_boton_registrar(contenedor, registrar, comando_limpiar=limpiar)
