@@ -194,8 +194,27 @@ Los scripts están en la carpeta `base_de_datos/`:
 
 1. Abre **`ddbb_Insericion_de_datos.sql`**.
 2. Ejecútalo completo con el ícono del rayo.
+3.  > Ejecútalo **una sola vez**. Si lo repites sin reiniciar la base, MySQL da errores `Duplicate entry` porque los datos ya existen.
 
-> Ejecútalo **una sola vez**. Si lo repites sin reiniciar la base, MySQL da errores `Duplicate entry` porque los datos ya existen.
+#### paso 3.1 
+ejecuta esta sentencia sql en caso de un error al entrar al resumen de hogares
+
+```sql
+USE aldeas_sos;
+SHOW TABLES;
+
+ALTER TABLE hogar
+    ADD COLUMN id_zona INT NULL AFTER id_ciudad,
+    ADD CONSTRAINT fk_hogar_zona
+        FOREIGN KEY (id_zona) REFERENCES zona(id_zona);
+
+UPDATE hogar h
+JOIN calles c ON c.id_calle = h.id_calle
+SET h.id_zona = c.id_zona;
+
+ALTER TABLE hogar
+    MODIFY COLUMN id_zona INT NOT NULL;
+```
 
 #### PASO 4: VERIFICAR LA INSTALACIÓN
 
