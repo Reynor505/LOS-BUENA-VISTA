@@ -188,13 +188,12 @@ Los scripts están en la carpeta `base_de_datos/`:
 #### PASO 2: CREAR LAS TABLAS
 
 1. Menú **File → Open SQL Script...**
-2. Selecciona **`base_datos_ordenada.sql`** y ejecútalo completo con el ícono del rayo (o `Ctrl + Shift + Enter`).
-3. Abre **`normalizacion_direccion.sql`** y ejecútalo completo.
-4. Revisa el panel *Output*: no debe haber errores en rojo.
+2. Selecciona **`ddbb_Creacion_base_datos_.sql`** y ejecútalo completo con el ícono del rayo (o `Ctrl + Shift + Enter`).
+3. Revisa el panel *Output*: no debe haber errores en rojo.
 
-#### PASO 3: CARGAR LOS DATOS POR DEFECTO
+#### PASO 3: CARGAR LOS DATOS DE PRUEBA
 
-1. Abre **`DATOS_POR_DEFECTO.sql`**.
+1. Abre **`ddbb_Insericion_de_datos.sql`**.
 2. Ejecútalo completo con el ícono del rayo.
 
 > Ejecútalo **una sola vez**. Si lo repites sin reiniciar la base, MySQL da errores `Duplicate entry` porque los datos ya existen.
@@ -309,25 +308,9 @@ Después repite los pasos 2 y 3.
 ---
 
 ## CONFIGURAR LA CONEXIÓN
-
-Antes de ejecutar el sistema, se deben cambiar los valores de conexión dentro del archivo **`Conexion.py`** para que coincidan con tu instalación de MySQL:
-
-```python
-HOST = "localhost"
-USUARIO = "root"
-CONTRA = "TU_CONTRASEÑA_DE_MYSQL"
-BASE_DE_DATOS = "aldeas_sos"
-```
-
-| Valor | Qué poner |
-| --- | --- |
-| `HOST` | `localhost` si MySQL está en tu computadora |
-| `USUARIO` | Tu usuario de MySQL (normalmente `root`) |
-| `CONTRA` | La contraseña que usas en MySQL Workbench |
-| `BASE_DE_DATOS` | `aldeas_sos` (debe coincidir con la base creada por el script) |
-
-> Nunca subas tu contraseña real de MySQL a GitHub.
-
+*ANTES DE INICIAR SESION
+al no estar conectada a la base de datos dara error por lo quebes presionar el boton de "conectar a la base de datos " e ingresar sus credenciales del 
+en el que se creo la base de datos. hay un boton para verificar la conexion debe decir *"conexion exitosa con la base de datos "*
 ---
 
 ## EJECUTAR EL SISTEMA
@@ -336,9 +319,11 @@ BASE_DE_DATOS = "aldeas_sos"
 2. Verifica que ejecutaste los scripts de la base de datos, en orden.
 3. Instala las librerías de Python (`pip install pymysql pillow`).
 4. Ejecuta el sistema:
-
+Usando la consola del sistema o visual estudio code.
+en el caso de CMD debes poner el siguiente comando en la ruta de la carpete
+en caso de visual estudio code debes abrir la carpeta del proyecto e iniciar el archivo main
 ```bash
-python main.py
+py main.py
 ```
 
 5. Inicia sesión con uno de los usuarios por defecto (por ejemplo `admin` / `admin123`).
