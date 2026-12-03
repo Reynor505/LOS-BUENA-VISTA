@@ -1522,27 +1522,27 @@ INSERT INTO numero_puerta (numero, id_calle) VALUES
 ('2162', 243),
 ('2182', 243);
 
-INSERT INTO hogar (numero_hogar, nombre_hogar, id_calle, id_puerta, capacidad, estado) VALUES
-(1, 'Hogar Esperanza', 4, 12, 8, 'activo'),
-(2, 'Hogar Alegría', 7, 21, 6, 'activo'),
-(3, 'Hogar Armonía', 12, 34, 8, 'activo'),
-(4, 'Hogar Paz', 11, NULL, 10, 'activo'),
-(5, 'Hogar Sonrisas', 193, 579, 8, 'activo'),
-(6, 'Hogar Amanecer', 191, 573, 6, 'activo'),
-(7, 'Hogar Horizonte', 85, NULL, 10, 'activo'),
-(8, 'Hogar Luz del Alba', 83, 249, 8, 'activo'),
-(9, 'Hogar Colibrí', 60, 179, 8, 'activo'),
-(10, 'Hogar Arcoíris', 221, 662, 6, 'activo'),
-(11, 'Hogar Girasol', 117, 349, 8, 'activo'),
-(12, 'Hogar Cóndor', 170, 508, 10, 'activo'),
-(13, 'Hogar Illimani', 33, 97, 6, 'activo'),
-(14, 'Hogar Sol Naciente', 136, 408, 8, 'activo'),
-(15, 'Hogar Kantuta', 41, 122, 8, 'activo'),
-(16, 'Hogar Tunari', 204, 610, 10, 'activo'),
-(17, 'Hogar Sajama', 97, 291, 6, 'activo'),
-(18, 'Hogar Pachamama', 231, 692, 8, 'activo'),
-(19, 'Hogar Quinua', 172, 514, 6, 'activo'),
-(20, 'Hogar Tajibo', 64, NULL, 8, 'inactivo');
+INSERT INTO hogar (numero_hogar, nombre_hogar, id_departamento, id_ciudad, id_calle, id_puerta, capacidad, estado) VALUES
+(1, 'Hogar Esperanza', 1, 1, 4, 12, 8, 'activo'),
+(2, 'Hogar Alegría', 1, 1, 7, 21, 6, 'activo'),
+(3, 'Hogar Armonía', 1, 2, 12, 34, 8, 'activo'),
+(4, 'Hogar Paz', 1, 2, 11, NULL, 10, 'activo'),
+(5, 'Hogar Sonrisas', 8, 22, 193, 579, 8, 'activo'),
+(6, 'Hogar Amanecer', 8, 22, 191, 573, 6, 'activo'),
+(7, 'Hogar Horizonte', 4, 10, 85, NULL, 10, 'activo'),
+(8, 'Hogar Luz del Alba', 4, 10, 83, 249, 8, 'activo'),
+(9, 'Hogar Colibrí', 3, 7, 60, 179, 8, 'activo'),
+(10, 'Hogar Arcoíris', 9, 25, 221, 662, 6, 'activo'),
+(11, 'Hogar Girasol', 5, 13, 117, 349, 8, 'activo'),
+(12, 'Hogar Cóndor', 7, 19, 170, 508, 10, 'activo'),
+(13, 'Hogar Illimani', 2, 4, 33, 97, 6, 'activo'),
+(14, 'Hogar Sol Naciente', 6, 16, 136, 408, 8, 'activo'),
+(15, 'Hogar Kantuta', 2, 5, 41, 122, 8, 'activo'),
+(16, 'Hogar Tunari', 8, 23, 204, 610, 10, 'activo'),
+(17, 'Hogar Sajama', 4, 11, 97, 291, 6, 'activo'),
+(18, 'Hogar Pachamama', 9, 26, 231, 692, 8, 'activo'),
+(19, 'Hogar Quinua', 7, 20, 172, 514, 6, 'activo'),
+(20, 'Hogar Tajibo', 3, 8, 64, NULL, 8, 'inactivo');
 
 INSERT INTO cuidadora (id_hogar, nombres, apellidos, ci, telefono, fecha_nacimiento, fecha_ingreso, id_calle, id_puerta, estado) VALUES
 (1, 'Milenka', 'Rodríguez Mamani', '6427121', '72565661', '1984-03-09', '2011-04-12', 7, 21, 'activo'),
