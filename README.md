@@ -54,7 +54,6 @@ Incluye autenticación con contraseña cifrada SHA-256, control de intentos y bl
 | MyPySQL / PyMySQL | Conexión con MySQL |
 | Pillow | Carga y ajuste de los logotipos |
 | MySQL 8.0.16+ | Motor de base de datos |
-| unittest | Pruebas unitarias |
 | CSV | Exportación de reportes |
 | MySQL Workbench | Ejecución de scripts SQL |
 
