@@ -23,7 +23,7 @@
 - Se inició el desarrollo del módulo de registro de participantes.
 - Se actualizó el archivo `README.md` del repositorio con información relevante del proyecto.
 - Se agregó al informe la sección sobre **validación e integridad de datos**.
-- Se modificó el tipo de dato `VARCHAR` en la columna `CI` de las tablas **Cuidadora** y **Participante**, reduciendo su longitud de 20 a 10 caracteres para ajustarse al formato del carnet boliviano, incluyendo posibles extensiones.
+- Se modificó el tipo de dato `VARCHAR` en la columna `CI` de las tablas **Cuidadora** y **Participante**, reduciendo su longitud de 20 a 10 caracteres para ajustarse al formato del carnet boliviano,[...]
 - Se eliminó la columna `Zona` de la tabla **Cuidadora**.
 - Se establecieron restricciones `NOT NULL` en campos que requieren obligatoriamente información.
 - Se diseñó y agregó la pantalla de registro.
@@ -63,3 +63,21 @@
 - Se agregó la funcionalidad de cierre de sesión al sistema.
 - Se modificó la configuración de la conexión con la base de datos.
 - Se mejoró la interfaz gráfica de la aplicación.
+
+## 29 de noviembre de 2026
+- Se actualizó y reorganizó el contenido de la bitácora del proyecto.
+- Se mejoró la redacción y presentación de los avances registrados entre el 12 y el 27 de noviembre.
+- Se agregó la fecha del 27 de noviembre a la bitácora, incluyendo las mejoras de cierre de sesión, conexión y interfaz gráfica.
+
+## 3 de diciembre de 2026
+- Se fusionaron los scripts de la base de datos y se actualizaron las instrucciones del archivo `README.md`.
+- Se añadió el campo **Número de puerta** a los formularios de registro de hogares y cuidadoras, con su respectiva validación y almacenamiento en la base de datos.
+- Se integró al sistema el apartado matemático para calcular y mostrar las matrices de edad por hogar y capacidad por hogar.
+- Se implementó el cálculo de ocupación, disponibilidad y proyecciones mediante una cadena de Markov absorbente.
+- Se creó el módulo `Matematicas.py` y se añadió el acceso **Apartado Matemático** al panel lateral.
+- Se agregó el módulo `Reportes.py` para generar exportaciones en formato CSV.
+- Se incorporó al panel inicial la exportación del historial de accesos y botones para actualizar los datos y visualizar los análisis matemáticos.
+- Se desarrolló el centro de reportes con vista previa, filtros y exportación a CSV de participantes, hogares, cuidadoras y registros de acceso.
+- Se añadieron pruebas automatizadas al archivo `test_sistema.py` para validar los cálculos matemáticos, reportes y principales vistas del sistema.
+- Se agregó un botón para limpiar los formularios y se estableció la fecha actual automáticamente en los campos de ingreso.
+- Se añadió el apartado contable con el aviso **“Próximamente”** y mejoras de navegación en el panel inicial.
