@@ -150,7 +150,7 @@ Las tablas principales incluyen:
 
 | Grupo | Tablas |
 | --- | --- |
-| Seguridad | `rol`, `permiso`, `rol_permiso`, `usuario`, `registro_acceso` |
+|  | `rol`, `permiso`, `rol_permiso`, `usuario`, `registro_acceso` |
 | Institución | `hogar`, `cuidadora`, `participantes`, `asignacion_hogar`, `historial` |
 | Egresos | `egreso`, `seguimiento_egreso`, `situacion`, `seguimiento_situacion` |
 | Direcciones | `departamentos`, `ciudad`, `zona`, `calles`, `numero_puerta` |
