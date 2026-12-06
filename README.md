@@ -81,8 +81,8 @@ LOS-BUENA-VISTA/
 ├── LOGO_NEGATIVO.png
 ├── BITACORA.md
 ├── base_de_datos/
-│   ├── ddbb_Creacion_base_datos_..sql
-│   └── ddbb_Insericion_de_datos.sql
+│   ├── ddbb_crear_tablas.sql       # creacion de la base de datos
+│   └── ddbb_insertar_datos.sql     # datos por defecto basada en 9 hogares
 └── mockups/                        # Diseños e imágenes de la interfaz
 ```
 
@@ -127,7 +127,7 @@ La base utilizada por el sistema se llama `aldeas_sos` y está formada por tabla
 
 ### Crear las tablas
 
-Abre `base_de_datos/ddbb_Creacion_base_datos_..sql` en MySQL Workbench y ejecuta el script completo.
+Abre `ddbb_crear_tablas.sql` en MySQL Workbench y ejecuta el script completo.
 
 El script crea:
 
@@ -141,7 +141,7 @@ El script crea:
 Después ejecuta:
 
 ```text
-base_de_datos/ddbb_Insericion_de_datos.sql
+ddbb_insertar_datos.sql
 ```
 
 Ejecuta este script una sola vez. Si se repite sobre la misma base sin reiniciarla, pueden aparecer errores por registros duplicados.
@@ -234,29 +234,15 @@ main.py
 Las siguientes cuentas se crean con `ddbb_Insericion_de_datos.sql`:
 
 | Usuario | Contraseña | Rol |
-| --- | --- | --- |
-| `admin` | `admin123` | Administrador |
-| `rvillca` | `rvillca123` | Administrador |
-| `psalvatierra` | `psalvatierra123` | Director |
-| `cquispe` | `cquispe123` | Trabajador social |
-| `ecaceres` | `ecaceres123` | Psicólogo |
-| `lflores` | `lflores123` | Consulta |
+| `id_usuario` | Usuario | Rol | Contraseña |
+| ---: | --- | --- | --- |
+| `1` | `admin` | Administrador | `admin123` |
+| `2` | `cquispe` | Trabajador social | `cquispe123` |
+| `3` | `lflores` | Consulta | `lflores123` |
 
 Estas cuentas son únicamente para pruebas. Deben cambiarse las contraseñas antes de usar el sistema con datos reales.
 
 Las contraseñas se almacenan como hashes SHA-256. El acceso registra el resultado en `registro_acceso`; a partir de tres intentos fallidos, el usuario puede quedar bloqueado temporalmente.
-
-## Pruebas
-
-El archivo `test_sistema.py` incluye pruebas de las matrices, la proyección de Markov, los reportes CSV, el panel inicial y el apartado contable.
-
-Ejecuta:
-
-```bash
-python -m unittest test_sistema.py
-```
-
-Algunas pruebas utilizan Tkinter y requieren un entorno gráfico disponible.
 
 ## Reportes
 
@@ -266,11 +252,8 @@ El **Centro de Reportes y Exportación** permite visualizar y exportar:
 - Hogares y su ocupación.
 - Cuidadoras registradas.
 - Registro de accesos.
-- Análisis matemático con matrices M₁, C, Markov T y Markov N.
 
 Los resultados se pueden guardar como archivos CSV compatibles con Excel.
-
-El apartado matemático también permite modificar el número de períodos `k` de la proyección y exportar el resultado directamente.
 
 ## Estado de desarrollo
 
