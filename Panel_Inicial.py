@@ -204,16 +204,20 @@ def abrir_panel():
 
     tk.Frame(panel_izquierdo, bg="#334155", height=1).pack(fill="x", padx=20, pady=(0, 6))
 
-    Nombres=[
-        "Panel inicial",
-        "Participantes",
-        "Cuidadoras",
-        "Hogares",
-        "Resumen - Hogares",
-        "Resumen-Participantes",
-        "Apartado Matemático",
-        "Parte Contable",
-    ]
+    rol_norm = (rol_usuario or "").strip().lower()
+    if rol_norm == "administrador":
+        Nombres = [
+            "Panel inicial", "Participantes", "Cuidadoras", "Hogares",
+            "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático", "Parte Contable",
+        ]
+    elif rol_norm == "trabajador social":
+        Nombres = [
+            "Panel inicial", "Participantes", "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático",
+        ]
+    else:
+        Nombres = [
+            "Panel inicial", "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático",
+        ]
     botones=[]
     actual = {"nombre": "Panel inicial"}
 

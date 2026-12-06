@@ -12,7 +12,7 @@ COSTO_NINO, COSTO_HOGAR, COSTO_CUIDADORA, RESERVA = 2680, 660, 3800, 0.22
 
 
 def es_directivo():
-    return (Login2_0.rol_actual or "").strip().lower() in ("administrador", "director")
+    return (Login2_0.rol_actual or "").strip().lower() == "administrador"
 
 
 def calcular_presupuestos(hogares, monto, meses):

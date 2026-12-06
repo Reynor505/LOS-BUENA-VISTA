@@ -4,6 +4,7 @@ from datetime import date
 import pymysql
 import Conexion
 import Componentes
+import Login2_0
 import Tabla
 
 ANCHOS = [105, 215, 150, 190, 80, 110]
@@ -144,6 +145,9 @@ def abrir_ventana_historial(padre, id_participante):
             messagebox.showerror("Base de datos", f"No se pudo actualizar el historial:\n{error}", parent=modal)
 
     cargar_registros_historial()
+
+    if (Login2_0.rol_actual or "").strip().lower() not in ("administrador", "trabajador social"):
+        return
 
     sec_nuevo = tk.Frame(cuerpo, bg=Componentes.COLOR_SECCION,
                          highlightbackground=Componentes.COLOR_BORDE_SECCION, highlightthickness=1)
