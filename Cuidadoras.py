@@ -1,4 +1,5 @@
 from tkinter import messagebox
+import tkinter as tk
 from datetime import date
 import pymysql
 import Conexion
@@ -12,21 +13,26 @@ def mostrar(contenedor):
     ids_hogares, nombres_hogares = Componentes.cargar_hogares()
 
     Componentes.crear_boton_registrar(contenedor, lambda: registrar(), fijo_abajo=True, comando_limpiar=lambda: limpiar())
-    cuerpo = Componentes.crear_contenedor_desplazable(contenedor)
+    cuerpo = tk.Frame(contenedor, bg=Componentes.COLOR_FONDO)
+    cuerpo.pack(fill="both", expand=True)
 
     marco1 = Componentes.crear_marco(cuerpo)
+    for col in range(4):
+        marco1.grid_columnconfigure(col, weight=1, uniform="col")
     entrada_nombres = Componentes.crear_campo(marco1, "NOMBRES", 0, 0)
     entrada_apellidos = Componentes.crear_campo(marco1, "APELLIDOS", 0, 1)
-    entrada_ci = Componentes.crear_campo(marco1, "CARNET DE IDENTIDAD - CI", 1, 0)
-    entrada_nacimiento = Componentes.crear_campo_fecha(marco1, "FECHA DE NACIMIENTO", 1, 1)
+    entrada_ci = Componentes.crear_campo(marco1, "CARNET DE IDENTIDAD - CI", 0, 2)
+    entrada_nacimiento = Componentes.crear_campo_fecha(marco1, "FECHA DE NACIMIENTO", 0, 3)
 
     marco2 = Componentes.crear_seccion(cuerpo, "CONTACTO Y DOMICILIO")
+    for col in range(3):
+        marco2.grid_columnconfigure(col, weight=1, uniform="col")
     entrada_telefono = Componentes.crear_campo(marco2, "TELEFONO", 0, 0)
     combo_dep = Componentes.crear_combo(marco2, "DEPARTAMENTO", 0, 1, [])
-    combo_ciudad = Componentes.crear_combo(marco2, "CIUDAD", 1, 0, [])
-    combo_zona = Componentes.crear_combo(marco2, "ZONA", 1, 1, [])
-    combo_calle = Componentes.crear_combo(marco2, "CALLE", 2, 0, [])
-    entrada_puerta = Componentes.crear_campo(marco2, "NUMERO DE PUERTA", 2, 1)
+    combo_ciudad = Componentes.crear_combo(marco2, "CIUDAD", 0, 2, [])
+    combo_zona = Componentes.crear_combo(marco2, "ZONA", 1, 0, [])
+    combo_calle = Componentes.crear_combo(marco2, "CALLE", 1, 1, [])
+    entrada_puerta = Componentes.crear_campo(marco2, "NUMERO DE PUERTA", 1, 2)
 
     obtener_direccion, reiniciar_direccion = Componentes.conectar_direccion(combo_dep, combo_ciudad,
                                                                             combo_zona, combo_calle)

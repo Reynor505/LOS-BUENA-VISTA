@@ -92,7 +92,6 @@ def abrir_ventana_historial(padre, id_participante):
     cuerpo = Componentes.crear_contenedor_desplazable(modal)
     cuerpo.config(bg="#F8FAFC")
 
-    # Datos generales
     ficha = tk.Frame(cuerpo, bg=Componentes.COLOR_SECCION,
                      highlightbackground=Componentes.COLOR_BORDE_SECCION, highlightthickness=1)
     ficha.pack(fill="x", padx=20, pady=(12, 8))
@@ -108,7 +107,6 @@ def abrir_ventana_historial(padre, id_participante):
                  bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_TEXTO,
                  anchor="w", justify="left", wraplength=840).pack(fill="x", padx=14, pady=(8 if idx == 0 else 2, 8 if idx == len(info_lineas) - 1 else 2))
 
-    # Asignaciones de hogar
     sec_hog = tk.Frame(cuerpo, bg="#F8FAFC")
     sec_hog.pack(fill="x", padx=20, pady=(4, 4))
     tk.Label(sec_hog, text="ASIGNACIONES DE HOGAR", font=(Componentes.FUENTE, 11, "bold"),
@@ -126,7 +124,6 @@ def abrir_ventana_historial(padre, id_participante):
         for f_seg, ubic, sits in seguimientos:
             tree_seg.insert("", "end", values=(f_seg, ubic, sits))
 
-    # Tabla de historial
     sec_hist = tk.Frame(cuerpo, bg="#F8FAFC")
     sec_hist.pack(fill="x", padx=20, pady=(4, 4))
     tk.Label(sec_hist, text="REGISTROS DE HISTORIAL", font=(Componentes.FUENTE, 11, "bold"),
@@ -148,7 +145,6 @@ def abrir_ventana_historial(padre, id_participante):
 
     cargar_registros_historial()
 
-    # Formulario para agregar nueva entrada al historial
     sec_nuevo = tk.Frame(cuerpo, bg=Componentes.COLOR_SECCION,
                          highlightbackground=Componentes.COLOR_BORDE_SECCION, highlightthickness=1)
     sec_nuevo.pack(fill="x", padx=20, pady=(6, 16))
@@ -308,12 +304,6 @@ def mostrar(contenedor):
                             activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
                             command=limpiar_filtros)
     btn_limpiar.pack(side="right", padx=(6, 12), pady=8)
-
-    btn_actualizar = tk.Button(barra_filtros, text="ACTUALIZAR", font=(Componentes.FUENTE, 9, "bold"),
-                               bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
-                               activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
-                               command=lambda: mostrar(contenedor))
-    btn_actualizar.pack(side="right", padx=(6, 0), pady=8)
 
     lbl_conteo = tk.Label(barra_filtros, text="", font=(Componentes.FUENTE, 9, "bold"),
                           bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU)

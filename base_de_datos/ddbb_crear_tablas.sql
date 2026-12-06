@@ -97,12 +97,14 @@ CREATE TABLE hogar (
     nombre_hogar VARCHAR(40) NOT NULL,
     id_departamento INT NOT NULL,
     id_ciudad INT NOT NULL,
+    id_zona INT NULL,
     id_calle INT NOT NULL,
     id_puerta INT NULL,
     capacidad INT NOT NULL,
     estado VARCHAR(15) NOT NULL DEFAULT 'activo',
     FOREIGN KEY (id_departamento) REFERENCES departamentos(id_departamento),
     FOREIGN KEY (id_ciudad) REFERENCES ciudad(id_ciudad),
+    FOREIGN KEY (id_zona) REFERENCES zona(id_zona),
     FOREIGN KEY (id_calle) REFERENCES calles(id_calle),
     FOREIGN KEY (id_puerta) REFERENCES numero_puerta(id_puerta),
     CONSTRAINT uq_hogar_numero UNIQUE (numero_hogar),
@@ -122,10 +124,16 @@ CREATE TABLE cuidadora (
     telefono VARCHAR(20) NOT NULL,
     fecha_nacimiento DATE NOT NULL,
     fecha_ingreso DATE NOT NULL,
+    id_departamento INT NULL,
+    id_ciudad INT NULL,
+    id_zona INT NULL,
     id_calle INT NOT NULL,
     id_puerta INT NULL,
     estado VARCHAR(15) NOT NULL DEFAULT 'activo',
     FOREIGN KEY (id_hogar) REFERENCES hogar(id_hogar),
+    FOREIGN KEY (id_departamento) REFERENCES departamentos(id_departamento),
+    FOREIGN KEY (id_ciudad) REFERENCES ciudad(id_ciudad),
+    FOREIGN KEY (id_zona) REFERENCES zona(id_zona),
     FOREIGN KEY (id_calle) REFERENCES calles(id_calle),
     FOREIGN KEY (id_puerta) REFERENCES numero_puerta(id_puerta),
     CONSTRAINT ck_cuidadora_nombre CHECK (TRIM(nombres) <> '' AND TRIM(apellidos) <> ''),
@@ -146,13 +154,12 @@ CREATE TABLE participantes (
     ci VARCHAR(10) NOT NULL UNIQUE,
     sexo CHAR(1) NOT NULL,
     fecha_de_ingreso DATE NOT NULL,
+    situacion_inicial VARCHAR(350) NOT NULL,
     CONSTRAINT uq_participante UNIQUE (nombre, apellido, fecha_de_nacimiento),
     CONSTRAINT ck_part_nombre CHECK (TRIM(nombre) <> '' AND TRIM(apellido) <> ''),
     CONSTRAINT ck_part_sexo CHECK (sexo IN ('M', 'F')),
     CONSTRAINT ck_part_fechas CHECK (fecha_de_ingreso >= fecha_de_nacimiento)
 );
-
-ALTER TABLE participantes ADD COLUMN situacion_inicial VARCHAR(350) NOT NULL;
 
 CREATE TABLE asignacion_hogar (
     id_asignacion INT AUTO_INCREMENT PRIMARY KEY,
@@ -189,9 +196,15 @@ CREATE TABLE seguimiento_egreso (
     id_seguimiento INT AUTO_INCREMENT PRIMARY KEY,
     id_egreso INT NOT NULL,
     fecha_seguimiento DATE NOT NULL,
+    id_departamento INT NULL,
+    id_ciudad INT NULL,
+    id_zona INT NULL,
     id_calle INT NOT NULL,
     id_puerta INT NULL,
     FOREIGN KEY (id_egreso) REFERENCES egreso(id_egreso),
+    FOREIGN KEY (id_departamento) REFERENCES departamentos(id_departamento),
+    FOREIGN KEY (id_ciudad) REFERENCES ciudad(id_ciudad),
+    FOREIGN KEY (id_zona) REFERENCES zona(id_zona),
     FOREIGN KEY (id_calle) REFERENCES calles(id_calle),
     FOREIGN KEY (id_puerta) REFERENCES numero_puerta(id_puerta),
     CONSTRAINT uq_seguimiento UNIQUE (id_egreso, fecha_seguimiento)
@@ -211,4 +224,14 @@ CREATE TABLE seguimiento_situacion (
     FOREIGN KEY (id_seguimiento) REFERENCES seguimiento_egreso(id_seguimiento),
     FOREIGN KEY (id_situacion) REFERENCES situacion(id_situacion),
     CONSTRAINT uq_seg_sit UNIQUE (id_seguimiento, id_situacion)
+);
+
+CREATE TABLE donacion (
+    id_donacion INT AUTO_INCREMENT PRIMARY KEY,
+    donante VARCHAR(100) NULL,
+    monto DECIMAL(12,2) NOT NULL,
+    meses_cobertura INT NOT NULL DEFAULT 12,
+    fecha DATE NOT NULL,
+    CONSTRAINT ck_donacion_monto CHECK (monto > 0),
+    CONSTRAINT ck_donacion_meses CHECK (meses_cobertura BETWEEN 1 AND 120)
 );

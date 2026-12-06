@@ -1,8 +1,9 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox
 import pymysql
 import Conexion
 import Componentes
+import Parte_Contable
 import Tabla
 
 ANCHOS = [85, 150, 235, 125, 135, 120]
@@ -19,6 +20,11 @@ def mostrar(contenedor):
     combo_dep = Componentes.agregar_filtro_combo(barra_filtros, "DEPARTAMENTO", ["Todos"], ancho=15)
     combo_ciudad = Componentes.agregar_filtro_combo(barra_filtros, "CIUDAD", ["Todas"], ancho=18)
     combo_zona = Componentes.agregar_filtro_combo(barra_filtros, "ZONA", ["Todas"], ancho=18)
+    ver_pres = Parte_Contable.es_directivo()
+    anchos = ANCHOS + [145] if ver_pres else ANCHOS
+    encabezados = ENCABEZADOS + ["PRESUPUESTO MENSUAL"] if ver_pres else ENCABEZADOS
+    datos_pres = Parte_Contable.obtener_presupuestos() if ver_pres else None
+    presupuestos = {f[0]: f[5] for f in datos_pres[0]} if datos_pres else {}
 
     try:
         deps_db = Conexion.consultar("SELECT id_departamento, nombre FROM departamentos ORDER BY nombre")
@@ -88,8 +94,12 @@ def mostrar(contenedor):
         ubicacion = f"-{fila[2]}\n-{fila[3]}\n-{fila[4]}\n-{fila[5]}"
         capacidad = f"{fila[8]}/{fila[6]}"
         cuidadoras = f"{fila[9]}/{Componentes.MAX_CUIDADORAS}"
+        valores = [fila[0], fila[1], ubicacion, capacidad, cuidadoras, fila[7]]
+        if ver_pres:
+            asig = presupuestos.get(fila[0]) if str(fila[7]).lower() == "activo" else None
+            valores.append(f"{asig:,.2f}" if asig is not None else "-")
         registros.append({
-            "valores": [fila[0], fila[1], ubicacion, capacidad, cuidadoras, fila[7]],
+            "valores": valores,
             "nombre": fila[1].lower(),
             "id_dep": fila[10],
             "id_ciu": fila[11],
@@ -113,7 +123,7 @@ def mostrar(contenedor):
                 continue
             if id_zon is not None and reg["id_zona"] != id_zon:
                 continue
-            Tabla.agregar_fila(filas_tabla, reg["valores"], ANCHOS, lineas=4)
+            Tabla.agregar_fila(filas_tabla, reg["valores"], anchos, lineas=4)
             mostrados += 1
         lbl_conteo.config(text=f"Mostrando {mostrados} de {len(registros)}")
 
@@ -137,17 +147,11 @@ def mostrar(contenedor):
                             command=limpiar_filtros)
     btn_limpiar.pack(side="right", padx=(6, 12), pady=8)
 
-    btn_actualizar = tk.Button(barra_filtros, text="ACTUALIZAR", font=(Componentes.FUENTE, 9, "bold"),
-                               bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
-                               activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
-                               command=lambda: mostrar(contenedor))
-    btn_actualizar.pack(side="right", padx=(6, 0), pady=8)
-
     lbl_conteo = tk.Label(barra_filtros, text="", font=(Componentes.FUENTE, 9, "bold"),
                           bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU)
     lbl_conteo.pack(side="left", padx=12)
 
-    filas_tabla = Tabla.crear_tabla(contenedor, ENCABEZADOS, ANCHOS)
+    filas_tabla = Tabla.crear_tabla(contenedor, encabezados, anchos)
 
     actualizar_ciudades(reiniciar_zona=True)
     combo_dep.bind("<<ComboboxSelected>>", al_elegir_dep)

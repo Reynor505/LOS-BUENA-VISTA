@@ -74,15 +74,6 @@ def conectar():
                            connect_timeout=5)
 
 
-def comprobar_conexion():
-    try:
-        conex=conectar()
-        conex.close()
-        return True, "Conexion Exitosa Con La Base De Datos"
-    except pymysql.MySQLError as Error:
-        return False, f"La Base De Datos No Se Pudo Conectar \n {Error}"
-
-
 def consultar(sql, datos=()):
     conex=conectar()
     try:

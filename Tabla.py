@@ -8,31 +8,52 @@ def crear_tabla(padre, encabezados, anchos, seleccionable=False, al_doble_clic=N
 
     fila_encabezado = tk.Frame(marco, bg=Componentes.COLOR_SECCION)
     fila_encabezado.pack(anchor="w")
+    celdas_encabezado = []
     for i in range(len(encabezados)):
         celda = tk.Frame(fila_encabezado, width=anchos[i], height=54, bg=Componentes.COLOR_SECCION,
                          highlightbackground=Componentes.COLOR_BORDE_SECCION, highlightthickness=1)
         celda.pack_propagate(False)
         celda.pack(side="left")
-        tk.Label(celda, text=encabezados[i], font=(Componentes.FUENTE, 10, "bold"),
-                 bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU,
-                 wraplength=anchos[i] - 8, justify="center").pack(expand=True)
+        lbl = tk.Label(celda, text=encabezados[i], font=(Componentes.FUENTE, 10, "bold"),
+                       bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU,
+                       wraplength=anchos[i] - 8, justify="center")
+        lbl.pack(expand=True)
+        celdas_encabezado.append((celda, lbl))
 
-    ancho_total = sum(anchos)
     cuerpo = tk.Frame(marco, bg="White")
     cuerpo.pack(fill="both", expand=True)
 
-    lienzo = tk.Canvas(cuerpo, bg="White", highlightthickness=0, width=ancho_total)
+    lienzo = tk.Canvas(cuerpo, bg="White", highlightthickness=0)
     barra = tk.Scrollbar(cuerpo, orient="vertical", command=lienzo.yview)
     lienzo.configure(yscrollcommand=barra.set)
-    lienzo.pack(side="left", fill="y")
-    barra.pack(side="left", fill="y")
+    barra.pack(side="right", fill="y")
+    lienzo.pack(side="left", fill="both", expand=True)
 
     filas = tk.Frame(lienzo, bg="White")
     filas._seleccionable = seleccionable
     filas._seleccion_activa = None
     filas._al_doble_clic = al_doble_clic
-    lienzo.create_window((0, 0), window=filas, anchor="nw")
+    filas._anchos_actuales = list(anchos)
+    win_id = lienzo.create_window((0, 0), window=filas, anchor="nw")
     filas.bind("<Configure>", lambda evento: lienzo.configure(scrollregion=lienzo.bbox("all")))
+
+    def redimensionar(evento):
+        ancho_disp = max(evento.width, len(anchos) * 40)
+        total_base = sum(anchos) or 1
+        nuevos = [max(40, int(a * ancho_disp / total_base)) for a in anchos]
+        nuevos[-1] += ancho_disp - sum(nuevos)
+        filas._anchos_actuales = nuevos
+        lienzo.itemconfig(win_id, width=ancho_disp)
+        for (celda, lbl), w in zip(celdas_encabezado, nuevos):
+            celda.config(width=w)
+            lbl.config(wraplength=max(20, w - 8))
+        for fila in filas.winfo_children():
+            for celda, w in zip(fila.winfo_children(), nuevos):
+                celda.config(width=w)
+                for lbl in celda.winfo_children():
+                    lbl.config(wraplength=max(20, w - 8))
+
+    lienzo.bind("<Configure>", redimensionar)
 
     def rueda(evento):
         if lienzo.winfo_exists():
@@ -94,6 +115,7 @@ def agregar_fila(filas, valores, anchos, lineas=1, dato=None):
         fila.bind("<Button-1>", seleccionar)
         fila.bind("<Double-Button-1>", doble_clic)
 
+    anchos_uso = getattr(filas, "_anchos_actuales", anchos)
     for i in range(len(valores)):
         texto = str(valores[i])
         color_texto = Componentes.COLOR_TEXTO
@@ -105,12 +127,12 @@ def agregar_fila(filas, valores, anchos, lineas=1, dato=None):
             color_texto = "#B91C1C"
             fuente = (Componentes.FUENTE, 10, "bold")
 
-        celda = tk.Frame(fila, width=anchos[i], height=alto, bg=fondo,
+        celda = tk.Frame(fila, width=anchos_uso[i], height=alto, bg=fondo,
                          highlightbackground=Componentes.COLOR_BORDE_CAMPO, highlightthickness=1)
         celda.pack_propagate(False)
         celda.pack(side="left")
         etiqueta = tk.Label(celda, text=texto, font=fuente, bg=fondo, fg=color_texto,
-                            wraplength=anchos[i] - 8, justify="center")
+                            wraplength=max(20, anchos_uso[i] - 8), justify="center")
         etiqueta.pack(expand=True)
         if es_seleccionable:
             celda.config(cursor="hand2")

@@ -214,8 +214,6 @@ def abrir_login():
     panel_izquierdo.pack_propagate(False)
     panel_izquierdo.pack(side="left",expand=True,fill="both",padx=(35,10),pady=25)
 
-    #Panel Superior
-
     Abrir_logo_Aldeas_sos=Image.open("LOGO_ALDEAS_SOS.jpg")
     filtro = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
     Logo_Aldeas_Redimensionada=Abrir_logo_Aldeas_sos.resize((765,170), filtro)
@@ -226,7 +224,6 @@ def abrir_login():
     lbl_logo.image = Logo_Aldeas
     lbl_logo.pack(side="left")
 
-    #Panel Izquierdo (Bienvenida)
     bienvenida = tk.Frame(panel_izquierdo, bg="#F1F5F9")
     bienvenida.place(relx=0.5, rely=0.5, anchor="center")
     tk.Label(bienvenida, text="SISTEMA DE GESTIÓN\nDE HOGARES", font=("Segoe UI", 28, "bold"),
@@ -235,7 +232,6 @@ def abrir_login():
     tk.Label(bienvenida, text="Aldeas Infantiles SOS\nRegistro de Participantes, Cuidadoras y Hogares",
              font=("Segoe UI", 13), bg="#F1F5F9", fg="#475569", justify="center").pack()
 
-    #Panel_Derecho(Inicio de Sesion)
     tk.Label(panel_derecho, text="INICIO DE SESIÓN",font=("Segoe UI",22,"bold"),
             bg="#D6EBFF",fg="#1F2B3A").pack(padx=28,anchor="nw",pady=(28,20))
 
