@@ -268,6 +268,8 @@ def abrir_login():
     Conectar_Base_De_Datos.pack(fill="x",padx=28,pady=(12,0))
 
     ventana.bind("<Return>",lambda evento: iniciar_sesion())
+    ventana.bind("<Down>",lambda evento: Contra_Entry.focus_set())
+    ventana.bind("<Up>",lambda evento: Usuario_Entry.focus_set())
 
     ventana.mainloop()
     return acceso_concedido 
