@@ -1,5 +1,5 @@
 import json
-import os
+
 import pymysql
 
 HOST="localhost"
@@ -7,22 +7,21 @@ USUARIO="root"
 CONTRA="112367"
 PUERTO=3307
 BASE_DE_DATOS="aldeas_sos"
-CONFIG_ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config_db.json")
+CONFIG_ARCHIVO ="config_db.json"
 
 
 def cargar_configuracion():
     global HOST, USUARIO, CONTRA, PUERTO, BASE_DE_DATOS
-    if os.path.exists(CONFIG_ARCHIVO):
-        try:
-            with open(CONFIG_ARCHIVO, "r", encoding="utf-8") as archivo:
-                datos = json.load(archivo)
-            HOST = str(datos.get("host", HOST))
-            PUERTO = int(datos.get("puerto", PUERTO))
-            USUARIO = str(datos.get("usuario", USUARIO))
-            CONTRA = str(datos.get("contra", CONTRA))
-            BASE_DE_DATOS = str(datos.get("base_de_datos", BASE_DE_DATOS))
-        except (OSError, ValueError, TypeError):
-            pass
+    try:
+        with open(CONFIG_ARCHIVO, "r", encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+        HOST = str(datos.get("host", HOST))
+        PUERTO = int(datos.get("puerto", PUERTO))
+        USUARIO = str(datos.get("usuario", USUARIO))
+        CONTRA = str(datos.get("contra", CONTRA))
+        BASE_DE_DATOS = str(datos.get("base_de_datos", BASE_DE_DATOS))
+    except (OSError, ValueError, TypeError):
+        pass
 
 
 def obtener_configuracion():
