@@ -10,6 +10,7 @@ import Cuidadoras
 import Hogares
 import Resumen_Hogares
 import Resumen_Participantes
+import Resumen_Cuidadoras
 import Matematicas
 import Parte_Contable
 import Tabla
@@ -208,15 +209,15 @@ def abrir_panel():
     if rol_norm == "administrador":
         Nombres = [
             "Panel inicial", "Participantes", "Cuidadoras", "Hogares",
-            "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático", "Parte Contable",
+            "Resumen - Hogares", "Resumen-Participantes", "Resumen-Cuidadoras", "Apartado Matemático", "Parte Contable",
         ]
     elif rol_norm == "trabajador social":
         Nombres = [
-            "Panel inicial", "Participantes", "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático",
+            "Panel inicial", "Participantes", "Resumen - Hogares", "Resumen-Participantes", "Resumen-Cuidadoras", "Apartado Matemático",
         ]
     else:
         Nombres = [
-            "Panel inicial", "Resumen - Hogares", "Resumen-Participantes", "Apartado Matemático",
+            "Panel inicial", "Resumen - Hogares", "Resumen-Participantes", "Resumen-Cuidadoras", "Apartado Matemático",
         ]
     botones=[]
     actual = {"nombre": "Panel inicial"}
@@ -242,6 +243,8 @@ def abrir_panel():
                 Resumen_Hogares.mostrar(panel_derecho)
             case "Resumen-Participantes":
                 Resumen_Participantes.mostrar(panel_derecho)
+            case "Resumen-Cuidadoras":
+                Resumen_Cuidadoras.mostrar(panel_derecho)
             case "Apartado Matemático":
                 Matematicas.mostrar(panel_derecho)
             case "Parte Contable":
