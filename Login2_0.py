@@ -4,7 +4,8 @@ from tkinter import messagebox
 from datetime import datetime,timedelta
 import hashlib
 import pymysql
-import Conexion                          
+import Conexion
+import Componentes
 
 acceso_concedido=False
 usuario_actual=None
@@ -191,10 +192,8 @@ def abrir_login():
     ventana=tk.Tk()
     ventana.title("Inicio de Sesión - Aldeas SOS")
     ventana.minsize(950, 620)
-    ventana.update_idletasks()
-    x = max(0, (ventana.winfo_screenwidth() - 1150) // 2)
-    y = max(0, (ventana.winfo_screenheight() - 740) // 2)
-    ventana.geometry(f"1150x740+{x}+{y}")
+    Componentes.centrar_ventana(ventana, 1150, 740)
+    Componentes.maximizar_ventana(ventana)
     ventana.config(bg="#F1F5F9")
 
     Panel_superior=tk.Frame(ventana,bg="#009FE3",height=170)

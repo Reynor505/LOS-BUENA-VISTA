@@ -182,6 +182,7 @@ def abrir_panel():
     ventana.title("Sistema de Gestión - Aldeas SOS")
     ventana.minsize(1000, 640)
     Componentes.centrar_ventana(ventana, 1200, 690)
+    Componentes.maximizar_ventana(ventana)
 
     panel_izquierdo=tk.Frame(ventana,bg=COLOR_MENU,width=280)
     panel_izquierdo.pack_propagate(False)

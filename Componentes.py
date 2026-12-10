@@ -25,6 +25,16 @@ def centrar_ventana(ventana, ancho, alto):
     ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
 
 
+def maximizar_ventana(ventana):
+    ventana.update_idletasks()
+    try:
+        ventana.state("zoomed")
+    except tk.TclError:
+        ancho = ventana.winfo_screenwidth()
+        alto = ventana.winfo_screenheight()
+        ventana.geometry(f"{ancho}x{alto}+0+0")
+
+
 def limpiar_contenedor(contenedor):
     for widget in contenedor.winfo_children():
         widget.destroy()
