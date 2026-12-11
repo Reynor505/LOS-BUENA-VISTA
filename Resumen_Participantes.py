@@ -159,17 +159,15 @@ def abrir_ventana_historial(padre, id_participante):
     tk.Label(sec_nuevo, text="AÑADIR NUEVA ENTRADA AL HISTORIAL", font=(Componentes.FUENTE, 10, "bold"),
              bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_BOTON).grid(row=0, column=0, columnspan=3, sticky="w", padx=12, pady=(8, 4))
 
-    tk.Label(sec_nuevo, text="FECHA (AAAA-MM-DD)", font=(Componentes.FUENTE, 9, "bold"),
+    tk.Label(sec_nuevo, text="FECHA", font=(Componentes.FUENTE, 9, "bold"),
              bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_TEXTO).grid(row=1, column=0, sticky="w", padx=12)
     tk.Label(sec_nuevo, text="SITUACIÓN PREVIA", font=(Componentes.FUENTE, 9, "bold"),
              bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_TEXTO).grid(row=1, column=1, sticky="w", padx=12)
     tk.Label(sec_nuevo, text="SITUACIÓN ACTUAL", font=(Componentes.FUENTE, 9, "bold"),
              bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_TEXTO).grid(row=1, column=2, sticky="w", padx=12)
 
-    ent_fecha = tk.Entry(sec_nuevo, font=(Componentes.FUENTE, 10), relief="flat", bg="#FFFFFF",
-                         highlightthickness=1, highlightbackground=Componentes.COLOR_BORDE_CAMPO)
-    ent_fecha.insert(0, date.today().strftime("%Y-%m-%d"))
-    ent_fecha.grid(row=2, column=0, sticky="ew", padx=12, pady=(2, 10), ipady=4)
+    ent_fecha = Componentes.crear_selector_fecha(sec_nuevo, 2, 0, padx=12, pady=(2, 10), ipady=4, fuente_tam=10)
+    Componentes.establecer_fecha_hoy(ent_fecha)
 
     ent_previa = tk.Entry(sec_nuevo, font=(Componentes.FUENTE, 10), relief="flat", bg="#FFFFFF",
                           highlightthickness=1, highlightbackground=Componentes.COLOR_BORDE_CAMPO)
@@ -185,7 +183,7 @@ def abrir_ventana_historial(padre, id_participante):
         actual = ent_actual.get().strip()
 
         if fecha_val is None:
-            messagebox.showwarning("Fecha incorrecta", "Ingresa la fecha con el formato AAAA-MM-DD.", parent=modal)
+            messagebox.showwarning("Fecha incorrecta", "Selecciona una fecha usando el calendario.", parent=modal)
             return
         if fecha_val < fnac:
             messagebox.showwarning("Fecha incorrecta", "La fecha no puede ser anterior al nacimiento.", parent=modal)

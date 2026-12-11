@@ -78,7 +78,7 @@ def mostrar(contenedor):
         fecha_ingreso = Componentes.validar_fecha(entrada_ingreso_sistema.get())
         fecha_inicio_hogar = Componentes.validar_fecha(entrada_ingreso_hogar.get())
         if fecha_nacimiento is None or fecha_ingreso is None or fecha_inicio_hogar is None:
-            messagebox.showwarning("Fecha incorrecta", "Escribe las fechas con el formato AAAA-MM-DD.")
+            messagebox.showwarning("Fecha incorrecta", "Selecciona todas las fechas usando el calendario.")
             return
         if fecha_nacimiento > date.today():
             messagebox.showwarning("Fecha incorrecta", "La fecha de nacimiento no puede ser futura.")

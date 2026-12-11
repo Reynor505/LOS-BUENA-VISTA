@@ -1,7 +1,8 @@
+import calendar
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import pymysql
 import Conexion
 
@@ -16,6 +17,11 @@ COLOR_BOTON_HOVER = "#003A8A"
 MARCADOR_FECHA = "AAAA-MM-DD"
 MAX_CUIDADORAS = 3
 FUENTE = "Segoe UI"
+MESES_ES = [
+    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+]
+DIAS_ES = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 
 
 def centrar_ventana(ventana, ancho, alto):
@@ -78,35 +84,258 @@ def crear_combo(marco, texto, fila, columna, valores):
     return combo
 
 
-def crear_campo_fecha(marco, texto, fila, columna):
-    entrada = crear_campo(marco, texto, fila, columna)
+def _escribir_entrada_fecha(entrada, texto, color):
+    if getattr(entrada, "_solo_lectura", False):
+        entrada.config(state="normal")
+    entrada.delete(0, "end")
+    entrada.insert(0, texto)
+    entrada.config(fg=color, readonlybackground="#FFFFFF")
+    if getattr(entrada, "_solo_lectura", False):
+        entrada.config(state="readonly")
+
+
+def abrir_calendario(widget_ancla, entrada):
+    padre_top = widget_ancla.winfo_toplevel()
+    prev_grab = padre_top.grab_current()
+
+    fecha_sel = validar_fecha(entrada.get())
+    hoy = date.today()
+    fecha_ref = fecha_sel if fecha_sel is not None else hoy
+    estado = {"anio": fecha_ref.year, "mes": fecha_ref.month}
+
+    popup = tk.Toplevel(padre_top)
+    popup.title("Seleccionar fecha")
+    popup.config(bg="#FFFFFF", highlightbackground=COLOR_MENU, highlightthickness=1)
+    popup.resizable(False, False)
+    popup.transient(padre_top)
+
+    def cerrar():
+        try:
+            popup.grab_release()
+        except tk.TclError:
+            pass
+        popup.destroy()
+        if prev_grab is not None and prev_grab.winfo_exists() and prev_grab != popup:
+            prev_grab.grab_set()
+
+    popup.protocol("WM_DELETE_WINDOW", cerrar)
+    popup.bind("<Escape>", lambda e: cerrar())
+
+    def seleccionar_fecha(fecha):
+        _escribir_entrada_fecha(entrada, fecha.strftime("%Y-%m-%d"), COLOR_TEXTO)
+        cerrar()
+
+    cabecera = tk.Frame(popup, bg=COLOR_MENU)
+    cabecera.pack(fill="x")
+
+    btn_prev = tk.Button(
+        cabecera, text="◀", font=(FUENTE, 9, "bold"), bg=COLOR_MENU, fg="White",
+        activebackground="#2B3B4E", activeforeground="White", relief="flat",
+        cursor="hand2", padx=8, pady=6,
+    )
+    btn_prev.pack(side="left", padx=(6, 2), pady=6)
+
+    combo_mes = ttk.Combobox(cabecera, values=MESES_ES, state="readonly", font=(FUENTE, 9, "bold"), width=11)
+    combo_mes.pack(side="left", padx=2, pady=6)
+
+    anio_min = min(1930, fecha_ref.year)
+    anio_max = max(hoy.year + 5, fecha_ref.year)
+    anios_lista = [str(y) for y in range(anio_max, anio_min - 1, -1)]
+    combo_anio = ttk.Combobox(cabecera, values=anios_lista, state="readonly", font=(FUENTE, 9, "bold"), width=5)
+    combo_anio.pack(side="left", padx=2, pady=6)
+
+    btn_next = tk.Button(
+        cabecera, text="▶", font=(FUENTE, 9, "bold"), bg=COLOR_MENU, fg="White",
+        activebackground="#2B3B4E", activeforeground="White", relief="flat",
+        cursor="hand2", padx=8, pady=6,
+    )
+    btn_next.pack(side="right", padx=(2, 6), pady=6)
+
+    fila_dias = tk.Frame(popup, bg=COLOR_SECCION)
+    fila_dias.pack(fill="x")
+    for col, dia_txt in enumerate(DIAS_ES):
+        fila_dias.grid_columnconfigure(col, weight=1, uniform="cal_col")
+        tk.Label(
+            fila_dias, text=dia_txt, font=(FUENTE, 9, "bold"),
+            bg=COLOR_SECCION, fg=COLOR_MENU, pady=5,
+        ).grid(row=0, column=col, sticky="nsew")
+
+    cuadricula = tk.Frame(popup, bg="#FFFFFF", padx=6, pady=6)
+    cuadricula.pack(fill="both", expand=True)
+    botones_dias = []
+    for fila in range(6):
+        fila_botones = []
+        for col in range(7):
+            cuadricula.grid_columnconfigure(col, weight=1, uniform="cal_btn")
+            btn = tk.Button(
+                cuadricula, text="", font=(FUENTE, 9), relief="flat", cursor="hand2",
+                width=4, pady=4, bd=0,
+            )
+            btn.grid(row=fila, column=col, padx=1, pady=1, sticky="nsew")
+            fila_botones.append(btn)
+        botones_dias.append(fila_botones)
+
+    def renderizar():
+        anio, mes = estado["anio"], estado["mes"]
+        combo_mes.current(mes - 1)
+        combo_anio.set(str(anio))
+
+        semanas = calendar.Calendar(firstweekday=0).monthdatescalendar(anio, mes)
+        while len(semanas) < 6:
+            ultimo = semanas[-1][-1]
+            semanas.append([ultimo + timedelta(days=i) for i in range(1, 8)])
+
+        for f_idx, semana in enumerate(semanas[:6]):
+            for c_idx, dia_fecha in enumerate(semana):
+                btn = botones_dias[f_idx][c_idx]
+                es_mes = (dia_fecha.month == mes)
+                es_sel = (fecha_sel is not None and dia_fecha == fecha_sel)
+                es_hoy = (dia_fecha == hoy)
+
+                if es_sel:
+                    bg, fg, fuente = COLOR_BOTON, "White", (FUENTE, 9, "bold")
+                    hover_bg = COLOR_BOTON_HOVER
+                elif es_hoy:
+                    bg, fg, fuente = "#E0F2FE", COLOR_BOTON, (FUENTE, 9, "bold")
+                    hover_bg = "#BAE6FD"
+                elif es_mes:
+                    bg, fg, fuente = "#FFFFFF", COLOR_TEXTO, (FUENTE, 9)
+                    hover_bg = "#DBEAFE"
+                else:
+                    bg, fg, fuente = "#F8FAFC", "#94A3B8", (FUENTE, 9)
+                    hover_bg = "#E2E8F0"
+
+                btn.config(
+                    text=str(dia_fecha.day),
+                    bg=bg,
+                    fg=fg,
+                    font=fuente,
+                    activebackground=hover_bg,
+                    activeforeground=fg,
+                    command=lambda f=dia_fecha: seleccionar_fecha(f),
+                )
+                btn.bind("<Enter>", lambda e, b=btn, hb=hover_bg: b.config(bg=hb))
+                btn.bind("<Leave>", lambda e, b=btn, bb=bg: b.config(bg=bb))
+
+    def cambiar_mes(delta):
+        nuevo_mes = estado["mes"] + delta
+        nuevo_anio = estado["anio"]
+        if nuevo_mes < 1:
+            nuevo_mes = 12
+            nuevo_anio = max(anio_min, nuevo_anio - 1)
+        elif nuevo_mes > 12:
+            nuevo_mes = 1
+            nuevo_anio = min(anio_max, nuevo_anio + 1)
+        estado["anio"] = nuevo_anio
+        estado["mes"] = nuevo_mes
+        renderizar()
+
+    def al_elegir_combo(evento=None):
+        estado["mes"] = combo_mes.current() + 1
+        estado["anio"] = int(combo_anio.get())
+        renderizar()
+
+    btn_prev.config(command=lambda: cambiar_mes(-1))
+    btn_next.config(command=lambda: cambiar_mes(1))
+    combo_mes.bind("<<ComboboxSelected>>", al_elegir_combo)
+    combo_anio.bind("<<ComboboxSelected>>", al_elegir_combo)
+
+    pie = tk.Frame(popup, bg="#F8FAFC", highlightbackground=COLOR_BORDE_CAMPO, highlightthickness=1)
+    pie.pack(fill="x")
+    tk.Button(
+        pie, text="HOY", font=(FUENTE, 9, "bold"), bg=COLOR_BOTON, fg="White",
+        activebackground=COLOR_BOTON_HOVER, activeforeground="White",
+        relief="flat", cursor="hand2", padx=12, pady=4,
+        command=lambda: seleccionar_fecha(hoy),
+    ).pack(side="left", padx=8, pady=6)
+    tk.Button(
+        pie, text="CERRAR", font=(FUENTE, 9, "bold"), bg="#E2E8F0", fg=COLOR_MENU,
+        activebackground="#CBD5E1", activeforeground=COLOR_MENU,
+        relief="flat", cursor="hand2", padx=12, pady=4,
+        command=cerrar,
+    ).pack(side="right", padx=8, pady=6)
+
+    renderizar()
+    popup.update_idletasks()
+    ancho_p = popup.winfo_reqwidth()
+    alto_p = popup.winfo_reqheight()
+    x = widget_ancla.winfo_rootx()
+    y = widget_ancla.winfo_rooty() + widget_ancla.winfo_height() + 2
+    if x + ancho_p > popup.winfo_screenwidth():
+        x = max(0, popup.winfo_screenwidth() - ancho_p - 8)
+    if y + alto_p > popup.winfo_screenheight():
+        y = max(0, widget_ancla.winfo_rooty() - alto_p - 2)
+    popup.geometry(f"+{x}+{y}")
+    popup.grab_set()
+    popup.focus_set()
+
+
+def crear_selector_fecha(marco, fila, columna, padx=15, pady=(0, 8), ipady=5, fuente_tam=11):
+    contenedor = tk.Frame(
+        marco,
+        bg="#FFFFFF",
+        highlightthickness=1,
+        highlightbackground=COLOR_BORDE_CAMPO,
+        highlightcolor=COLOR_BOTON,
+    )
+    contenedor.grid(row=fila, column=columna, sticky="ew", padx=padx, pady=pady)
+    contenedor.grid_columnconfigure(0, weight=1)
+
+    entrada = tk.Entry(
+        contenedor,
+        font=(FUENTE, fuente_tam),
+        relief="flat",
+        bd=0,
+        bg="#FFFFFF",
+        readonlybackground="#FFFFFF",
+        fg=COLOR_TEXTO,
+        cursor="hand2",
+    )
+    entrada._solo_lectura = True
+    entrada.grid(row=0, column=0, sticky="ew", padx=(8, 4), ipady=ipady)
+
+    btn_cal = tk.Button(
+        contenedor,
+        text="📅",
+        font=(FUENTE, max(9, fuente_tam - 1)),
+        bg=COLOR_BOTON,
+        fg="White",
+        activebackground=COLOR_BOTON_HOVER,
+        activeforeground="White",
+        relief="flat",
+        cursor="hand2",
+        padx=8,
+        pady=max(1, ipady - 3),
+    )
+    btn_cal.grid(row=0, column=1, sticky="ns")
+    btn_cal.bind("<Enter>", lambda e: btn_cal.config(bg=COLOR_BOTON_HOVER))
+    btn_cal.bind("<Leave>", lambda e: btn_cal.config(bg=COLOR_BOTON))
+
+    def abrir(evento=None):
+        abrir_calendario(contenedor, entrada)
+        return "break"
+
+    btn_cal.config(command=abrir)
+    entrada.bind("<Button-1>", abrir)
+    entrada.bind("<space>", abrir)
+    entrada.bind("<Return>", abrir)
+
     reiniciar_fecha(entrada)
-
-    def al_entrar(evento):
-        if entrada.get() == MARCADOR_FECHA:
-            entrada.delete(0, "end")
-            entrada.config(fg="black")
-
-    def al_salir(evento):
-        if entrada.get() == "":
-            entrada.insert(0, MARCADOR_FECHA)
-            entrada.config(fg="gray")
-
-    entrada.bind("<FocusIn>", al_entrar)
-    entrada.bind("<FocusOut>", al_salir)
     return entrada
 
 
+def crear_campo_fecha(marco, texto, fila, columna):
+    tk.Label(marco, text=texto, font=(FUENTE, 10, "bold"),
+             bg=COLOR_SECCION, fg=COLOR_TEXTO).grid(row=fila * 2, column=columna, sticky="w", padx=15, pady=(8, 2))
+    return crear_selector_fecha(marco, fila * 2 + 1, columna)
+
+
 def reiniciar_fecha(entrada):
-    entrada.delete(0, "end")
-    entrada.insert(0, MARCADOR_FECHA)
-    entrada.config(fg="gray")
+    _escribir_entrada_fecha(entrada, MARCADOR_FECHA, "gray")
 
 
 def establecer_fecha_hoy(entrada):
-    entrada.delete(0, "end")
-    entrada.insert(0, datetime.now().strftime("%Y-%m-%d"))
-    entrada.config(fg="black")
+    _escribir_entrada_fecha(entrada, datetime.now().strftime("%Y-%m-%d"), COLOR_TEXTO)
 
 
 def validar_fecha(texto):
