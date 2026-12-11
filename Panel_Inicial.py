@@ -15,6 +15,7 @@ import Matematicas
 import Parte_Contable
 import Graficas_PDF
 import Tabla
+import Reportes_csv
 
 
 COLOR_MENU = "#1F2B3A"
@@ -152,7 +153,7 @@ def mostrar_resumen(contenedor, al_navegar=None):
             pie_export, text="EXPORTAR CSV", font=(Componentes.FUENTE, 9, "bold"),
             bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
             activeforeground="White", relief="flat", cursor="hand2", padx=14, pady=5,
-            command=lambda: Parte_Contable.exportar_csv(Parte_Contable.obtener_presupuestos(), contenedor),
+            command=lambda: Reportes_csv.exportar_csv(Parte_Contable.obtener_presupuestos(), contenedor),
         )
         btn_exportar.pack(side="right", padx=10, pady=5)
         btn_exportar.bind("<Enter>", lambda e: btn_exportar.config(bg=Componentes.COLOR_BOTON_HOVER))
