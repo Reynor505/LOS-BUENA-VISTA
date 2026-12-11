@@ -81,3 +81,4 @@
 - Se añadieron pruebas automatizadas al archivo `test_sistema.py` para validar los cálculos matemáticos, reportes y principales vistas del sistema.
 - Se agregó un botón para limpiar los formularios y se estableció la fecha actual automáticamente en los campos de ingreso.
 - Se añadió el apartado contable con el aviso **“Próximamente”** y mejoras de navegación en el panel inicial.
+
