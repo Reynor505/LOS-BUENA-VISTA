@@ -6,10 +6,10 @@ import Conexion
 import Componentes
 import Tabla
 
-ANCHOS = [95, 205, 105, 185, 120, 95, 90]
+ANCHOS = [95, 230, 120, 220, 130, 100]
 ENCABEZADOS = [
     "CI", "NOMBRE COMPLETO", "TELÉFONO", "HOGAR ASIGNADO",
-    "FECHA INGRESO", "RESPONSABLE", "ESTADO",
+    "FECHA INGRESO", "ESTADO",
 ]
 
 
@@ -25,7 +25,7 @@ def abrir_ventana_detalle(padre, id_cuidadora):
     try:
         datos = Conexion.consultar(
             "SELECT c.nombres, c.apellidos, c.ci, c.telefono, c.fecha_nacimiento, c.fecha_ingreso, "
-            "c.estado, h.numero_hogar, h.nombre_hogar, h.id_cuidadora_responsable, "
+            "c.estado, h.numero_hogar, h.nombre_hogar, "
             "COALESCE(d.nombre, '-'), COALESCE(ci.nombre, '-'), COALESCE(z.nombre, '-'), "
             "COALESCE(ca.nombre, '-'), COALESCE(np.numero, '-') "
             "FROM cuidadora c "
@@ -46,9 +46,8 @@ def abrir_ventana_detalle(padre, id_cuidadora):
         return
 
     (nombres, apellidos, ci, telefono, fnac, fingreso, estado,
-     num_hog, nom_hog, id_resp, dep, ciudad, zona, calle, puerta) = datos[0]
+     num_hog, nom_hog, dep, ciudad, zona, calle, puerta) = datos[0]
 
-    es_resp = "Sí" if id_resp == id_cuidadora else "No"
     hogar_txt = "-" if num_hog is None else f"{num_hog} - {nom_hog}"
     estado_txt = "Activo" if str(estado).lower() == "activo" else "Inactivo"
     estado_bg = "#15803D" if estado_txt == "Activo" else "#B91C1C"
@@ -93,7 +92,7 @@ def abrir_ventana_detalle(padre, id_cuidadora):
         ]),
         ("ASIGNACIÓN EN ALDEAS SOS", [
             f"Hogar asignado: {hogar_txt}",
-            f"Cuidadora responsable del hogar: {es_resp}    |    Fecha de ingreso: {fingreso}",
+            f"Fecha de ingreso: {fingreso}",
         ]),
         ("DOMICILIO", [
             f"Departamento: {dep}    |    Ciudad: {ciudad}    |    Zona: {zona}",
@@ -193,7 +192,7 @@ def mostrar(contenedor):
         filas = Conexion.consultar(
             "SELECT c.id_cuidadora, c.ci, c.nombres, c.apellidos, c.telefono, "
             "h.id_hogar, h.numero_hogar, h.nombre_hogar, c.fecha_ingreso, "
-            "h.id_cuidadora_responsable, c.estado "
+            "c.estado "
             "FROM cuidadora c "
             "LEFT JOIN hogar h ON h.id_hogar = c.id_hogar "
             "ORDER BY c.apellidos, c.nombres"
@@ -205,22 +204,19 @@ def mostrar(contenedor):
     opciones_hogar = ["Todos"] + [f"{h[1]} - {h[2]}" for h in hogares_db]
     ids_hogar_filtro = [None] + [h[0] for h in hogares_db]
     combo_hogar = Componentes.agregar_filtro_combo(barra_filtros, "HOGAR", opciones_hogar, ancho=22)
-    combo_resp = Componentes.agregar_filtro_combo(barra_filtros, "RESPONSABLE", ["Todas", "Sí", "No"], ancho=10)
     combo_estado = Componentes.agregar_filtro_combo(barra_filtros, "ESTADO", ["Todos", "Activo", "Inactivo"], ancho=12)
 
     registros = []
     for fila in filas:
-        id_cui, ci, noms, apes, tel, id_hog, num_hog, nom_hog, fingreso, id_resp, est_cod = fila
+        id_cui, ci, noms, apes, tel, id_hog, num_hog, nom_hog, fingreso, est_cod = fila
         nombre_completo = f"{noms} {apes}"
         hogar = "-" if num_hog is None else f"{num_hog} - {nom_hog}"
-        responsable = "Sí" if id_resp == id_cui else "No"
         estado = "Activo" if str(est_cod).lower() == "activo" else "Inactivo"
         registros.append({
             "id": id_cui,
-            "valores": [ci, nombre_completo, tel, hogar, fingreso, responsable, estado],
+            "valores": [ci, nombre_completo, tel, hogar, fingreso, estado],
             "busqueda": f"{ci} {nombre_completo} {tel}".lower(),
             "id_hogar": id_hog,
-            "responsable": responsable,
             "estado": estado,
         })
 
@@ -228,7 +224,6 @@ def mostrar(contenedor):
         Tabla.vaciar_tabla(filas_tabla)
         buscado = Componentes.obtener_texto_entrada(entrada_buscar).lower()
         filtro_hog = ids_hogar_filtro[combo_hogar.current()] if combo_hogar.current() >= 0 else None
-        filtro_resp = combo_resp.get()
         filtro_est = combo_estado.get()
 
         mostrados = 0
@@ -236,8 +231,6 @@ def mostrar(contenedor):
             if buscado and buscado not in reg["busqueda"]:
                 continue
             if filtro_hog is not None and reg["id_hogar"] != filtro_hog:
-                continue
-            if filtro_resp != "Todas" and reg["responsable"] != filtro_resp:
                 continue
             if filtro_est != "Todos" and reg["estado"] != filtro_est:
                 continue
@@ -248,7 +241,6 @@ def mostrar(contenedor):
     def limpiar_filtros():
         Componentes.agregar_placeholder(entrada_buscar, placeholder)
         combo_hogar.current(0)
-        combo_resp.current(0)
         combo_estado.current(0)
         dibujar()
 
@@ -286,7 +278,6 @@ def mostrar(contenedor):
     )
 
     combo_hogar.bind("<<ComboboxSelected>>", dibujar)
-    combo_resp.bind("<<ComboboxSelected>>", dibujar)
     combo_estado.bind("<<ComboboxSelected>>", dibujar)
     entrada_buscar.bind("<KeyRelease>", dibujar)
     dibujar()
