@@ -13,6 +13,7 @@ import Resumen_Participantes
 import Resumen_Cuidadoras
 import Matematicas
 import Parte_Contable
+import Graficas_PDF
 import Tabla
 
 
@@ -106,6 +107,18 @@ def mostrar_resumen(contenedor, al_navegar=None):
     
     marco_graficos = tk.Frame(panel_inferior, bg="#F8FAFC", highlightbackground="#CBD5E1", highlightthickness=1)
     marco_graficos.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+
+    pie_graficos = tk.Frame(marco_graficos, bg=Componentes.COLOR_SECCION)
+    pie_graficos.pack(fill="x", side="bottom")
+    btn_pdf = tk.Button(
+        pie_graficos, text="EXPORTAR PDF", font=(Componentes.FUENTE, 9, "bold"),
+        bg=Componentes.COLOR_BOTON, fg="White", activebackground=Componentes.COLOR_BOTON_HOVER,
+        activeforeground="White", relief="flat", cursor="hand2", padx=14, pady=5,
+        command=lambda: Graficas_PDF.previsualizar_y_exportar(estadisticas, contenedor),
+    )
+    btn_pdf.pack(side="right", padx=10, pady=5)
+    btn_pdf.bind("<Enter>", lambda e: btn_pdf.config(bg=Componentes.COLOR_BOTON_HOVER))
+    btn_pdf.bind("<Leave>", lambda e: btn_pdf.config(bg=Componentes.COLOR_BOTON))
 
     canvas_graf = tk.Canvas(marco_graficos, bg="#F8FAFC", highlightthickness=0)
     canvas_graf.pack(fill="both", expand=True, padx=6, pady=6)
