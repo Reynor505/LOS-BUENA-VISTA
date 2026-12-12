@@ -1,4 +1,4 @@
-
+import math
 from datetime import date
 import tkinter as tk
 from tkinter import messagebox
@@ -19,28 +19,33 @@ def es_directivo():
 def calcular_presupuestos(hogares, monto, meses):
     reqs = [ocu * COSTO_NINO + COSTO_HOGAR + cui * COSTO_CUIDADORA for _n, _nom, _c, ocu, cui in hogares]
     neto, total_req = (monto / meses) * (1 - RESERVA), sum(reqs)
-    filas = [(num, nom, cap, ocu, req, req if neto >= total_req else (neto * req / total_req if total_req > 0 else 0.0))
+    # Cada asignación se redondea a 2 decimales para que la tabla y el CSV sumen igual.
+    filas = [(num, nom, cap, ocu, req,
+              round(req if neto >= total_req else (neto * req / total_req if total_req > 0 else 0.0), 2))
              for (num, nom, cap, ocu, _cui), req in zip(hogares, reqs)]
-    return filas, neto - sum(f[5] for f in filas)
+    # max(0.0, ...) evita mostrar "-0.00" por errores de coma flotante.
+    sobrante = max(0.0, round(neto - sum(f[5] for f in filas), 2))
+    return filas, sobrante
 
 
-def obtener_presupuestos():
+def obtener_presupuestos(padre=None):
     try:
         don = Conexion.consultar("SELECT monto, meses_cobertura, fecha FROM donacion ORDER BY id_donacion DESC LIMIT 1")
         if not don:
             return None
         monto, meses, fecha = float(don[0][0]), int(don[0][1]), don[0][2]
+        # Ocupados = asignaciones abiertas de participantes que NO han egresado (igual que Matematicas.py).
         hogares = Conexion.consultar(
             "SELECT h.numero_hogar, h.nombre_hogar, h.capacidad, "
-            "(SELECT COUNT(*) FROM asignacion_hogar a WHERE a.id_hogar = h.id_hogar AND a.fecha_fin IS NULL), "
+            "(SELECT COUNT(*) FROM asignacion_hogar a WHERE a.id_hogar = h.id_hogar AND a.fecha_fin IS NULL "
+            "AND a.id_participante NOT IN (SELECT id_participante FROM egreso)), "
             "(SELECT COUNT(*) FROM cuidadora cu WHERE cu.id_hogar = h.id_hogar AND cu.estado = 'activo') "
             "FROM hogar h WHERE h.estado = 'activo' ORDER BY h.numero_hogar")
     except pymysql.MySQLError as error:
-        messagebox.showerror("Base de datos", Conexion.mensaje_error(error))
+        messagebox.showerror("Base de datos", Conexion.mensaje_error(error), parent=padre)
         return None
     filas, sobrante = calcular_presupuestos(hogares, monto, meses)
     return filas, sobrante, monto, meses, fecha
-
 
 
 def mostrar(contenedor):
@@ -53,7 +58,7 @@ def mostrar(contenedor):
     ent_monto = Componentes.crear_campo(marco, "DONACIÓN (Bs)", 0, 0)
     ent_meses = Componentes.crear_campo(marco, "MESES QUE CUBRE", 0, 1)
     ent_meses.insert(0, "12")
-    datos = obtener_presupuestos()
+    datos = obtener_presupuestos(contenedor)
 
     def guardar_donacion():
         try:
@@ -61,7 +66,8 @@ def mostrar(contenedor):
         except ValueError:
             messagebox.showwarning("Datos inválidos", "Ingresa un monto y meses numéricos válidos.", parent=contenedor)
             return
-        if monto <= 0 or monto > 9999999999.99 or not (1 <= meses <= 120):
+        # isfinite rechaza "nan" e "inf", que float() acepta y las comparaciones no detectan.
+        if not math.isfinite(monto) or monto <= 0 or monto > 9999999999.99 or not (1 <= meses <= 120):
             messagebox.showwarning("Datos inválidos", "Monto > 0 (máx 9,999,999,999.99) y meses entre 1 y 120.", parent=contenedor)
             return
         if not messagebox.askyesno("Confirmar", f"¿Guardar donación de Bs {monto:,.2f} para {meses} meses?", parent=contenedor):
@@ -69,7 +75,8 @@ def mostrar(contenedor):
         conex = None
         try:
             conex = Conexion.conectar()
-            conex.cursor().execute("INSERT INTO donacion (monto, meses_cobertura, fecha) VALUES (%s, %s, %s)", (round(monto, 2), meses, date.today()))
+            with conex.cursor() as cursor:
+                cursor.execute("INSERT INTO donacion (monto, meses_cobertura, fecha) VALUES (%s, %s, %s)", (round(monto, 2), meses, date.today()))
             conex.commit()
         except pymysql.MySQLError as error:
             if conex:

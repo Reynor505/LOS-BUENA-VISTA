@@ -1,7 +1,27 @@
 import csv
-from tkinter import messagebox,filedialog,ttk
+from tkinter import messagebox, filedialog, ttk
 import tkinter as tk
 import Componentes
+
+ENCABEZADOS_VISTA = ["NUMERO", "HOGAR", "CAPACIDAD", "OCUPADOS", "DISPONIBLES", "OCUPACION_%", "MENSUAL", "PERIODO"]
+ENCABEZADOS_CSV = ["NUMERO", "HOGAR", "CAPACIDAD", "OCUPADOS", "DISPONIBLES", "OCUPACION_PORCENTAJE",
+                   "PRESUPUESTO_MENSUAL", "PRESUPUESTO_PERIODO"]
+
+
+def construir_filas(filas, meses):
+    vista, para_csv = [], []
+
+    def agregar(num, nom, cap, ocu, asig):
+        pct = (ocu / cap * 100) if cap > 0 else 0
+        disp = max(0, cap - ocu)
+        mensual, periodo = round(asig, 2), round(asig * meses, 2)
+        vista.append([num, nom, cap, ocu, disp, f"{pct:.2f}%", f"{mensual:,.2f}", f"{periodo:,.2f}"])
+        para_csv.append([num, nom, cap, ocu, disp, f"{pct:.2f}", f"{mensual:.2f}", f"{periodo:.2f}"])
+
+    for num, nom, cap, ocu, _req, asig in filas:
+        agregar(num, nom, cap, ocu, asig)
+    agregar("", "TOTAL", sum(r[2] for r in filas), sum(r[3] for r in filas), sum(r[5] for r in filas))
+    return vista, para_csv
 
 
 def exportar_csv(datos, padre=None):
@@ -9,32 +29,27 @@ def exportar_csv(datos, padre=None):
         messagebox.showwarning("Sin datos", "No hay una donación vigente para exportar.", parent=padre)
         return
     filas, _sob, _monto, meses, _fecha = datos
-    encabezados = ["NUMERO", "HOGAR", "CAPACIDAD", "OCUPADOS", "DISPONIBLES", "OCUPACION_%", "MENSUAL", "PERIODO"]
-    filas_csv = [
-        [num, nom, cap, ocu, max(0, cap - ocu), f"{(ocu / cap * 100) if cap > 0 else 0:.2f}%", f"{asig:.2f}", f"{asig * meses:.2f}"]
-        for num, nom, cap, ocu, _req, asig in filas
-    ]
-    ct, ot, at = sum(r[2] for r in filas), sum(r[3] for r in filas), sum(r[5] for r in filas)
-    filas_csv.append(["", "TOTAL", ct, ot, max(0, ct - ot), f"{(ot / ct * 100) if ct > 0 else 0:.2f}%", f"{at:.2f}", f"{at * meses:.2f}"])
+    filas_vista, filas_csv = construir_filas(filas, meses)
 
     modal = tk.Toplevel(padre)
     modal.title("Vista previa de exportación CSV")
     modal.config(bg=Componentes.COLOR_FONDO)
     Componentes.centrar_ventana(modal, 900, 460)
     modal.transient(padre.winfo_toplevel() if padre else None)
+    modal.wait_visibility()  # grab_set falla si la ventana aún no es visible
     modal.grab_set()
     modal.bind("<Escape>", lambda e: modal.destroy())
 
     Componentes.crear_titulo(modal, "PREVISUALIZACIÓN CSV DE HOGARES Y PRESUPUESTO")
     marco = tk.Frame(modal, bg=Componentes.COLOR_FONDO)
     marco.pack(fill="both", expand=True, padx=20, pady=6)
-    tree = ttk.Treeview(marco, columns=encabezados, show="headings")
+    tree = ttk.Treeview(marco, columns=ENCABEZADOS_VISTA, show="headings")
     sb_y = tk.Scrollbar(marco, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=sb_y.set)
-    for col in encabezados:
+    for col in ENCABEZADOS_VISTA:
         tree.heading(col, text=col)
         tree.column(col, width=140 if col == "HOGAR" else 95, anchor="w" if col == "HOGAR" else "center")
-    for fila in filas_csv:
+    for fila in filas_vista:
         tree.insert("", "end", values=fila)
     tree.pack(side="left", fill="both", expand=True)
     sb_y.pack(side="right", fill="y")
@@ -44,11 +59,16 @@ def exportar_csv(datos, padre=None):
                                            initialfile="presupuesto_hogares.csv", filetypes=[("CSV", "*.csv")])
         if not ruta:
             return
-        with open(ruta, "w", encoding="utf-8-sig", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["NUMERO", "HOGAR", "CAPACIDAD", "OCUPADOS", "DISPONIBLES", "OCUPACION_PORCENTAJE",
-                        "PRESUPUESTO_MENSUAL", "PRESUPUESTO_PERIODO"])
-            w.writerows(filas_csv)
+        try:
+            with open(ruta, "w", encoding="utf-8-sig", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(ENCABEZADOS_CSV)
+                w.writerows(filas_csv)
+        except OSError as error:  # archivo abierto en Excel, sin permisos, disco lleno...
+            messagebox.showerror("No se pudo guardar",
+                                 f"No se pudo escribir el archivo.\nSi está abierto en Excel, ciérralo e inténtalo de nuevo.\n\n{error}",
+                                 parent=modal)
+            return
         modal.destroy()
         messagebox.showinfo("Exportado", f"Archivo guardado en:\n{ruta}", parent=padre)
 
