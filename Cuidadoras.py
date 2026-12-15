@@ -69,8 +69,14 @@ def mostrar(contenedor):
         if len(nombres) > 40 or len(apellidos) > 40:
             messagebox.showwarning("Datos incorrectos", "Nombres y apellidos: máximo 40 caracteres.")
             return
+        if not ci.isdigit():
+            messagebox.showwarning("Datos incorrectos", "El CI solo puede contener números.")
+            return
+        if len(ci) < 8:
+            messagebox.showwarning("Datos incorrectos", "El CI debe tener como mínimo 8 dígitos.")
+            return
         if len(ci) > 10:
-            messagebox.showwarning("Datos incorrectos", "El CI puede tener máximo 10 caracteres.")
+            messagebox.showwarning("Datos incorrectos", "El CI puede tener máximo 10 dígitos.")
             return
         if len(telefono) > 20:
             messagebox.showwarning("Datos incorrectos", "El teléfono puede tener máximo 20 caracteres.")
@@ -91,6 +97,11 @@ def mostrar(contenedor):
             return
         if fecha_nacimiento > date.today():
             messagebox.showwarning("Fecha incorrecta", "La fecha de nacimiento no puede ser futura.")
+            return
+        hoy = date.today()
+        edad = hoy.year - fecha_nacimiento.year - ((hoy.month, hoy.day) < (fecha_nacimiento.month, fecha_nacimiento.day))
+        if edad < 18:
+            messagebox.showwarning("Edad no permitida", "La cuidadora debe ser mayor de 18 años.")
             return
         if fecha_ingreso < fecha_nacimiento:
             messagebox.showwarning("Fecha incorrecta", "El ingreso al hogar no puede ser anterior al nacimiento.")
