@@ -42,6 +42,7 @@ CREATE TABLE usuario (
     CONSTRAINT ck_usuario_nombre CHECK (TRIM(nombre) <> '' AND TRIM(apellido) <> ''),
     CONSTRAINT ck_usuario_intentos CHECK (intentos_fallidos BETWEEN 0 AND 3),
     CONSTRAINT ck_usuario_estado CHECK (estado IN ('activo', 'inactivo'))
+    CONSTRAINT ck_ci CHECK (ci >= 10),
 );
 
 CREATE TABLE registro_acceso (
@@ -112,6 +113,7 @@ CREATE TABLE hogar (
     CONSTRAINT ck_hogar_numero CHECK (numero_hogar > 0),
     CONSTRAINT ck_hogar_nombre CHECK (TRIM(nombre_hogar) <> ''),
     CONSTRAINT ck_hogar_capacidad CHECK (capacidad > 0),
+    CONSTRAINT ck_hogar_capacidad CHECK (capacidad < 12),
     CONSTRAINT ck_hogar_estado CHECK (estado IN ('activo', 'inactivo'))
 );
 
@@ -232,6 +234,6 @@ CREATE TABLE donacion (
     monto DECIMAL(12,2) NOT NULL,
     meses_cobertura INT NOT NULL DEFAULT 12,
     fecha DATE NOT NULL,
-    CONSTRAINT ck_donacion_monto CHECK (monto > 0),
-    CONSTRAINT ck_donacion_meses CHECK (meses_cobertura BETWEEN 1 AND 120)
+    CONSTRAINT ck_donacion_monto CHECK (monto > 4000000),
+    CONSTRAINT ck_donacion_meses CHECK (meses_cobertura BETWEEN 1 AND 12)
 );
