@@ -140,7 +140,8 @@ CREATE TABLE cuidadora (
     FOREIGN KEY (id_puerta) REFERENCES numero_puerta(id_puerta),
     CONSTRAINT ck_cuidadora_nombre CHECK (TRIM(nombres) <> '' AND TRIM(apellidos) <> ''),
     CONSTRAINT ck_cuidadora_fechas CHECK (fecha_ingreso >= fecha_nacimiento),
-    CONSTRAINT ck_cuidadora_estado CHECK (estado IN ('activo', 'inactivo'))
+    CONSTRAINT ck_cuidadora_estado CHECK (estado IN ('activo', 'inactivo')),
+    CONSTRAINT ck_ci_cuidadora CHECK (ci >= 10)
 );
 
 ALTER TABLE hogar
@@ -161,6 +162,7 @@ CREATE TABLE participantes (
     CONSTRAINT ck_part_nombre CHECK (TRIM(nombre) <> '' AND TRIM(apellido) <> ''),
     CONSTRAINT ck_part_sexo CHECK (sexo IN ('M', 'F')),
     CONSTRAINT ck_part_fechas CHECK (fecha_de_ingreso >= fecha_de_nacimiento)
+    CONSTRAINT ck_ci_niños CHECK (ci >= 10)
 );
 
 CREATE TABLE asignacion_hogar (
