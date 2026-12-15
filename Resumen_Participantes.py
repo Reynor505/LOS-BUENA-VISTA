@@ -220,6 +220,121 @@ def abrir_ventana_historial(padre, id_participante):
     btn_guardar.grid(row=3, column=2, sticky="e", padx=12, pady=(0, 10))
 
 
+def abrir_ventana_egreso(padre, id_participante, al_guardar=None):
+    try:
+        datos = Conexion.consultar(
+            "SELECT p.nombre, p.apellido, p.fecha_de_ingreso, e.id_egreso, "
+            "(SELECT MAX(a.fecha_inicio) FROM asignacion_hogar a "
+            " WHERE a.id_participante = p.id_participante AND a.fecha_fin IS NULL) "
+            "FROM participantes p "
+            "LEFT JOIN egreso e ON e.id_participante = p.id_participante "
+            "WHERE p.id_participante = %s", (id_participante,))
+    except pymysql.MySQLError as error:
+        messagebox.showerror("Base de datos", Conexion.mensaje_error(error), parent=padre)
+        return
+    if not datos:
+        messagebox.showerror("Error", "No se encontró el participante seleccionado.", parent=padre)
+        return
+    nombre, apellido, fingreso, id_egreso, inicio_asignacion = datos[0]
+    if id_egreso is not None:
+        messagebox.showinfo("Ya egresado", f"{nombre} {apellido} ya tiene un egreso registrado.", parent=padre)
+        return
+
+    modal = tk.Toplevel(padre)
+    modal.title(f"Egreso de {nombre} {apellido}")
+    modal.config(bg="#F8FAFC")
+    modal.resizable(False, False)
+    Componentes.centrar_ventana(modal, 520, 330)
+    modal.transient(padre.winfo_toplevel())
+    modal.grab_set()
+    modal.bind("<Escape>", lambda e: modal.destroy())
+
+    encabezado = tk.Frame(modal, bg=Componentes.COLOR_MENU)
+    encabezado.pack(fill="x")
+    tk.Label(encabezado, text=f"EGRESAR A: {nombre.upper()} {apellido.upper()}",
+             font=(Componentes.FUENTE, 12, "bold"), bg=Componentes.COLOR_MENU, fg="White",
+             pady=12, padx=20).pack(side="left")
+
+    form = tk.Frame(modal, bg="#F8FAFC")
+    form.pack(fill="both", expand=True, padx=20, pady=(14, 4))
+    form.grid_columnconfigure(0, weight=1)
+
+    tk.Label(form, text="FECHA DE EGRESO", font=(Componentes.FUENTE, 9, "bold"),
+             bg="#F8FAFC", fg=Componentes.COLOR_TEXTO).grid(row=0, column=0, sticky="w")
+    ent_fecha = Componentes.crear_selector_fecha(form, 1, 0, padx=0, pady=(2, 10), ipady=4, fuente_tam=10)
+    Componentes.establecer_fecha_hoy(ent_fecha)
+
+    tk.Label(form, text="MOTIVO DE EGRESO (máx. 60 caracteres)", font=(Componentes.FUENTE, 9, "bold"),
+             bg="#F8FAFC", fg=Componentes.COLOR_TEXTO).grid(row=2, column=0, sticky="w")
+    ent_motivo = tk.Entry(form, font=(Componentes.FUENTE, 10), relief="flat", bg="#FFFFFF",
+                          highlightthickness=1, highlightbackground=Componentes.COLOR_BORDE_CAMPO)
+    ent_motivo.grid(row=3, column=0, sticky="ew", pady=(2, 10), ipady=4)
+
+    tk.Label(form, text="Al egresar, se cierra su asignación actual de hogar y deja de contarse como participante activo.",
+             font=(Componentes.FUENTE, 9), bg="#F8FAFC", fg="#64748B",
+             wraplength=470, justify="left").grid(row=4, column=0, sticky="w")
+
+    def guardar():
+        fecha = Componentes.validar_fecha(ent_fecha.get())
+        motivo = ent_motivo.get().strip()
+        if fecha is None:
+            messagebox.showwarning("Fecha incorrecta", "Selecciona la fecha usando el calendario.", parent=modal)
+            return
+        if fecha > date.today():
+            messagebox.showwarning("Fecha incorrecta", "La fecha de egreso no puede ser futura.", parent=modal)
+            return
+        if fecha < fingreso:
+            messagebox.showwarning("Fecha incorrecta",
+                                   f"El egreso no puede ser anterior al ingreso al sistema ({fingreso}).", parent=modal)
+            return
+        if inicio_asignacion is not None and fecha < inicio_asignacion:
+            messagebox.showwarning("Fecha incorrecta",
+                                   f"El egreso no puede ser anterior al inicio de su hogar actual ({inicio_asignacion}).",
+                                   parent=modal)
+            return
+        if motivo == "":
+            messagebox.showwarning("Datos incompletos", "Escribe el motivo del egreso.", parent=modal)
+            return
+        if len(motivo) > 60:
+            messagebox.showwarning("Datos incorrectos", "El motivo puede tener máximo 60 caracteres.", parent=modal)
+            return
+        if not messagebox.askyesno("Confirmar egreso",
+                                   f"¿Registrar el egreso de {nombre} {apellido} con fecha {fecha}?", parent=modal):
+            return
+
+        try:
+            conex = Conexion.conectar()
+        except pymysql.MySQLError as error:
+            messagebox.showerror("Base de datos", f"No se pudo conectar:\n{error}", parent=modal)
+            return
+        try:
+            cursor = conex.cursor()
+            cursor.execute("INSERT INTO egreso (id_participante, fecha_egreso, motivo_egreso) VALUES (%s, %s, %s)",
+                           (id_participante, fecha, motivo))
+            cursor.execute("UPDATE asignacion_hogar SET fecha_fin = %s "
+                           "WHERE id_participante = %s AND fecha_fin IS NULL", (fecha, id_participante))
+            conex.commit()
+        except pymysql.MySQLError as error:
+            conex.rollback()
+            if error.args and error.args[0] == 1062:
+                messagebox.showwarning("Ya egresado", "Este participante ya tiene un egreso registrado.", parent=modal)
+            else:
+                messagebox.showerror("Error al registrar", Conexion.mensaje_error(error), parent=modal)
+            return
+        finally:
+            conex.close()
+        modal.destroy()
+        messagebox.showinfo("Egreso registrado", f"{nombre} {apellido} fue egresado el {fecha}.", parent=padre)
+        if al_guardar is not None:
+            al_guardar()
+
+    pie = tk.Frame(modal, bg="#F8FAFC")
+    pie.pack(fill="x", padx=20, pady=(0, 14))
+    for txt, bg, cmd in (("REGISTRAR EGRESO", "#B91C1C", guardar), ("CANCELAR", Componentes.COLOR_MENU, modal.destroy)):
+        tk.Button(pie, text=txt, font=(Componentes.FUENTE, 9, "bold"), bg=bg, fg="White", relief="flat",
+                  cursor="hand2", padx=14, pady=7, command=cmd).pack(side="right", padx=(8, 0))
+
+
 def mostrar(contenedor):
     Componentes.limpiar_contenedor(contenedor)
     Componentes.crear_titulo(contenedor, "RESUMEN DE PARTICIPANTES")
@@ -238,6 +353,20 @@ def mostrar(contenedor):
                               activeforeground="White", relief="flat", cursor="hand2", padx=16, pady=7,
                               command=ver_seleccionado)
     btn_historial.pack(side="right", padx=18, pady=10)
+
+    def egresar_seleccionado():
+        seleccionado = Tabla.obtener_dato_seleccionado(filas_tabla)
+        if seleccionado is None:
+            messagebox.showwarning("Selección requerida", "Selecciona un participante de la tabla para egresarlo.")
+            return
+        abrir_ventana_egreso(contenedor, seleccionado, al_guardar=lambda: mostrar(contenedor))
+
+    if (Login2_0.rol_actual or "").strip().lower() == "administrador":
+        btn_egresar = tk.Button(entrada_buscar.master, text="EGRESAR PARTICIPANTE", font=(Componentes.FUENTE, 10, "bold"),
+                                bg="#B91C1C", fg="White", activebackground="#991B1B",
+                                activeforeground="White", relief="flat", cursor="hand2", padx=16, pady=7,
+                                command=egresar_seleccionado)
+        btn_egresar.pack(side="right", padx=(18, 0), pady=10)
 
     barra_filtros = Componentes.crear_barra_filtros(contenedor)
 
