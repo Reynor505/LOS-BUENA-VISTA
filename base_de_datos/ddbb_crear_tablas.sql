@@ -41,8 +41,8 @@ CREATE TABLE usuario (
     FOREIGN KEY (id_rol) REFERENCES rol(id_rol),
     CONSTRAINT ck_usuario_nombre CHECK (TRIM(nombre) <> '' AND TRIM(apellido) <> ''),
     CONSTRAINT ck_usuario_intentos CHECK (intentos_fallidos BETWEEN 0 AND 3),
-    CONSTRAINT ck_usuario_estado CHECK (estado IN ('activo', 'inactivo'))
-    CONSTRAINT ck_ci CHECK (ci >= 10),
+    CONSTRAINT ck_usuario_estado CHECK (estado IN ('activo', 'inactivo')),
+    CONSTRAINT ck_ci CHECK (ci >= 10)
 );
 
 CREATE TABLE registro_acceso (
@@ -113,7 +113,7 @@ CREATE TABLE hogar (
     CONSTRAINT ck_hogar_numero CHECK (numero_hogar > 0),
     CONSTRAINT ck_hogar_nombre CHECK (TRIM(nombre_hogar) <> ''),
     CONSTRAINT ck_hogar_capacidad CHECK (capacidad > 0),
-    CONSTRAINT ck_hogar_capacidad CHECK (capacidad < 12),
+    CONSTRAINT ck_hogar_capacidad_mayor CHECK (capacidad < 12),
     CONSTRAINT ck_hogar_estado CHECK (estado IN ('activo', 'inactivo'))
 );
 
