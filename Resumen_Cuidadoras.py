@@ -149,6 +149,52 @@ def abrir_ventana_detalle(padre, id_cuidadora):
     )
     btn_cerrar.pack(side="right")
 
+    def marcar_inactiva():
+        if not messagebox.askyesno(
+            "Confirmar cambio",
+            f"¿Marcar a {nombres} {apellidos} como INACTIVA?\n\n"
+            "Dejará de contarse como cuidadora activa de su hogar.",
+            parent=modal,
+        ):
+            return
+        try:
+            conex = Conexion.conectar()
+        except pymysql.MySQLError as error:
+            messagebox.showerror("Base de datos", f"No se pudo conectar:\n{error}", parent=modal)
+            return
+        try:
+            cursor = conex.cursor()
+            cursor.execute(
+                "UPDATE cuidadora SET estado = 'inactivo' WHERE id_cuidadora = %s",
+                (id_cuidadora,),
+            )
+            conex.commit()
+        except pymysql.MySQLError as error:
+            conex.rollback()
+            messagebox.showerror("Error al actualizar", Conexion.mensaje_error(error), parent=modal)
+            return
+        finally:
+            conex.close()
+        modal.destroy()
+        messagebox.showinfo("Estado actualizado", f"{nombres} {apellidos} ahora está INACTIVA.", parent=padre)
+        mostrar(padre)  # recarga la tabla para ver el cambio
+
+    if estado_txt == "Activo":
+        tk.Button(
+            pie,
+            text="MARCAR COMO INACTIVA",
+            font=(Componentes.FUENTE, 9, "bold"),
+            bg="#B91C1C",
+            fg="White",
+            activebackground="#991B1B",
+            activeforeground="White",
+            relief="flat",
+            cursor="hand2",
+            padx=16,
+            pady=6,
+            command=marcar_inactiva,
+        ).pack(side="right", padx=(0, 8))
+
 
 def mostrar(contenedor):
     Componentes.limpiar_contenedor(contenedor)

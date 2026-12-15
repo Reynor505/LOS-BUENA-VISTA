@@ -35,7 +35,7 @@ def mostrar(contenedor):
             "h.capacidad, h.estado, "
             "(SELECT COUNT(*) FROM asignacion_hogar a WHERE a.id_hogar = h.id_hogar AND a.fecha_fin IS NULL), "
             "(SELECT COUNT(*) FROM cuidadora cu WHERE cu.id_hogar = h.id_hogar AND cu.estado = 'activo'), "
-            "h.id_departamento, h.id_ciudad, h.id_zona "
+            "h.id_departamento, h.id_ciudad, h.id_zona, h.id_hogar "
             "FROM hogar h "
             "JOIN departamentos d ON d.id_departamento = h.id_departamento "
             "JOIN ciudad c ON c.id_ciudad = h.id_ciudad "
@@ -99,6 +99,8 @@ def mostrar(contenedor):
             asig = presupuestos.get(fila[0]) if str(fila[7]).lower() == "activo" else None
             valores.append(f"{asig:,.2f}" if asig is not None else "-")
         registros.append({
+            "id": fila[13],
+            "estado": str(fila[7]).lower(),
             "valores": valores,
             "nombre": fila[1].lower(),
             "id_dep": fila[10],
@@ -123,7 +125,7 @@ def mostrar(contenedor):
                 continue
             if id_zon is not None and reg["id_zona"] != id_zon:
                 continue
-            Tabla.agregar_fila(filas_tabla, reg["valores"], anchos, lineas=4)
+            Tabla.agregar_fila(filas_tabla, reg["valores"], anchos, lineas=4, dato=reg["id"])
             mostrados += 1
         lbl_conteo.config(text=f"Mostrando {mostrados} de {len(registros)}")
 
@@ -147,11 +149,66 @@ def mostrar(contenedor):
                             command=limpiar_filtros)
     btn_limpiar.pack(side="right", padx=(6, 12), pady=8)
 
+    def marcar_inactivo():
+        id_hogar = Tabla.obtener_dato_seleccionado(filas_tabla)
+        if id_hogar is None:
+            messagebox.showwarning("Selección requerida", "Selecciona un hogar de la tabla.")
+            return
+        reg = next((r for r in registros if r["id"] == id_hogar), None)
+        if reg is None:
+            return
+        if reg["estado"] != "activo":
+            messagebox.showinfo("Hogar inactivo", "Ese hogar ya está inactivo.")
+            return
+        nombre = reg["valores"][1]
+        try:
+            ocupantes = Conexion.consultar(
+                "SELECT COUNT(*) FROM asignacion_hogar a WHERE a.id_hogar = %s AND a.fecha_fin IS NULL "
+                "AND a.id_participante NOT IN (SELECT id_participante FROM egreso)", (id_hogar,))[0][0]
+            cuidadoras = Conexion.consultar(
+                "SELECT COUNT(*) FROM cuidadora WHERE id_hogar = %s AND estado = 'activo'", (id_hogar,))[0][0]
+        except pymysql.MySQLError as error:
+            messagebox.showerror("Base de datos", Conexion.mensaje_error(error))
+            return
+        if ocupantes > 0:
+            messagebox.showwarning(
+                "No se puede desactivar",
+                f"El hogar \"{nombre}\" todavía tiene {ocupantes} participante(s) activo(s).\n"
+                "Reubícalos o regístrales el egreso antes de desactivarlo.")
+            return
+        aviso = (f"\n\nTiene {cuidadoras} cuidadora(s) activa(s) asignada(s)." if cuidadoras else "")
+        if not messagebox.askyesno("Confirmar cambio",
+                                   f"¿Marcar el hogar \"{nombre}\" como INACTIVO?{aviso}"):
+            return
+        try:
+            conex = Conexion.conectar()
+        except pymysql.MySQLError as error:
+            messagebox.showerror("Base de datos", f"No se pudo conectar:\n{error}")
+            return
+        try:
+            cursor = conex.cursor()
+            cursor.execute("UPDATE hogar SET estado = 'inactivo' WHERE id_hogar = %s", (id_hogar,))
+            conex.commit()
+        except pymysql.MySQLError as error:
+            conex.rollback()
+            messagebox.showerror("Error al actualizar", Conexion.mensaje_error(error))
+            return
+        finally:
+            conex.close()
+        messagebox.showinfo("Estado actualizado", f"El hogar \"{nombre}\" ahora está INACTIVO.")
+        mostrar(contenedor)  # recarga la tabla
+
+    btn_inactivar = tk.Button(barra_filtros, text="MARCAR COMO INACTIVO", font=(Componentes.FUENTE, 9, "bold"),
+                              bg="#B91C1C", fg="White", activebackground="#991B1B",
+                              activeforeground="White", relief="flat", cursor="hand2", padx=12, pady=6,
+                              command=marcar_inactivo)
+    btn_inactivar.pack(side="right", padx=(6, 0), pady=8)
+
     lbl_conteo = tk.Label(barra_filtros, text="", font=(Componentes.FUENTE, 9, "bold"),
                           bg=Componentes.COLOR_SECCION, fg=Componentes.COLOR_MENU)
     lbl_conteo.pack(side="left", padx=12)
 
-    filas_tabla = Tabla.crear_tabla(contenedor, encabezados, anchos)
+    filas_tabla = Tabla.crear_tabla(contenedor, encabezados, anchos, seleccionable=True)
 
     actualizar_ciudades(reiniciar_zona=True)
     combo_dep.bind("<<ComboboxSelected>>", al_elegir_dep)
